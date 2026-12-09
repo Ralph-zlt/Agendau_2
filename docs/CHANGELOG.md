@@ -9,6 +9,11 @@ A cada commit, adicione no topo: **data · hash · resumo (o que / por quê / on
 
 ---
 
+## 2026-12-09 · (main) — Correção de layout/estado no login e identidade orgânica Agropecuária 3D
+**O que:** corrigidos três bugs visuais/estado: (1) `#app-container` nasce oculto e é alternado via `definirVisibilidadeApp()` para impedir vazamento da sidebar sobre `#login-screen` após logout; (2) `#toast-container` reposicionado para `bottom-4 right-4` para nunca cobrir o botão de tema; (3) cards RBAC convertidos em 3 linhas horizontais empilhadas com badges `whitespace-nowrap`. Removido painel lateral do login (cartão único centralizado `max-w-[440px]`), aplicada paleta orgânica inspirada na Agropecuária 3D (light `#F7F5F0` / `#1B5E42` / `#7C5233` / `#D49B2A`, dark `#121714` / `#2D7A56` / `#A6744F`), ícones minimalistas por espécie sem fotos de animais, data no topo do header e redirecionamento direto em `site/index.html` e `index.html`.
+**Por quê:** eliminar sobreposições de UI e substituir o visual genérico por identidade própria alinhada à Agropecuária 3D, mantendo o acesso direto no GitHub Pages.
+**Onde:** `dayvet/styles.css`, `dayvet/index.html`, `dayvet/script.js`, `site/index.html`, `index.html`, `tests/regressao/08-login-exige-confirmacao.mjs`.
+
 ## 2026-12-09 · (branch `feat/redesign-portfolio-demo`) — Redesign clínico SaaS + Modo Demo offline para portfólio
 **O que:** redesign completo da interface para SaaS clínico veterinário light-first (`#F6F9F9` canvas, `#FFFFFF` cards, `#0F766E` teal primário, dark mode secundário em slate `#0F172A`/`#1E293B`, remoção total da paleta/efeitos neon), tela de login split-screen com acesso 1-clique por perfil RBAC, app shell com sidebar responsiva, gráficos Chart.js alinhados e suporte completo a `MODO_DADOS='demo'` via `localStorage` com seed PT-BR dinâmico e botão "Resetar dados demo". Portal `site/index.html`, `index.html`, workflow `deploy-pages.yml` e `README.md` raiz atualizados.
 **Por quê:** preparar o DayVet-Gestão para portfólio interativo no GitHub Pages sem depender de backend Supabase ativo, preservando compatibilidade com `?modo=real`, regras de negócio e RBAC.

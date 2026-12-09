@@ -1,131 +1,159 @@
 /* ============================================
-   DAYVET-GESTÃO — DESIGN SYSTEM CLÍNICO SAAS
+   DAYVET-GESTÃO — DESIGN SYSTEM ORGÂNICO
+   Identidade visual inspirada na Agropecuária 3D
+   Light Mode padrão · Dark Mode orgânico sóbrio
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-/* ===== 1. TOKENS DE TEMA (LIGHT MODE PADRÃO) ===== */
+/* ===== 1. MODO CLARO (PADRÃO) ===== */
 :root,
 :root[data-theme='light'] {
     color-scheme: light;
 
-    --bg-canvas: #F6F9F9;
+    --bg-canvas: #F7F5F0;
     --bg-surface: #FFFFFF;
-    --bg-muted: #F1F5F9;
-    --bg-hover: #F8FAFC;
-    --bg-login-backdrop: #EEF5F4;
-    --bg-backdrop: rgba(15, 23, 42, 0.42);
-    --bg-backdrop-strong: rgba(15, 23, 42, 0.56);
+    --bg-muted: #F2EFE9;
+    --bg-hover: #EFECE5;
+    --bg-login-backdrop: #F7F5F0;
+    --bg-backdrop: rgba(31, 36, 33, 0.42);
+    --bg-backdrop-strong: rgba(31, 36, 33, 0.58);
 
-    --border-subtle: #E2E8F0;
-    --border-strong: #CBD5E1;
+    --border-subtle: #E5E0D8;
+    --border-strong: #D5CEC2;
 
-    --primary: #0F766E;
-    --primary-hover: #115E59;
-    --primary-tint: #F0FDFA;
-    --primary-border: #99F6E4;
-    --primary-text: #0F766E;
+    --primary: #1B5E42;
+    --primary-hover: #144933;
+    --primary-tint: #EAF4EE;
+    --primary-border: #C3DFCE;
+    --primary-text: #1B5E42;
 
-    --text-primary: #0F172A;
-    --text-secondary: #334155;
-    --text-muted: #64748B;
+    --sidebar-bg: #1B5E42;
+    --sidebar-border: #144933;
+    --sidebar-text: rgba(247, 245, 240, 0.84);
+    --sidebar-text-active: #FFFFFF;
+    --sidebar-hover: rgba(255, 255, 255, 0.10);
+    --sidebar-active-bg: rgba(255, 255, 255, 0.16);
+    --sidebar-muted: rgba(247, 245, 240, 0.65);
 
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
-    --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.14);
+    --earth: #7C5233;
+    --amber: #D49B2A;
 
-    /* Badges semânticas (categoria e status) */
-    --badge-teal-bg: #F0FDFA;
-    --badge-teal-text: #0F766E;
-    --badge-teal-border: #99F6E4;
+    --text-primary: #1F2421;
+    --text-secondary: #5C6660;
+    --text-muted: #727C76;
 
-    --badge-sky-bg: #F0F9FF;
-    --badge-sky-text: #0369A1;
-    --badge-sky-border: #BAE6FD;
+    --shadow-sm: 0 1px 2px rgba(31, 36, 33, 0.04);
+    --shadow-card: 0 1px 2px rgba(31, 36, 33, 0.04), 0 6px 18px rgba(31, 36, 33, 0.03);
+    --shadow-modal: 0 18px 42px rgba(31, 36, 33, 0.14);
 
-    --badge-amber-bg: #FFFBEB;
-    --badge-amber-text: #B45309;
-    --badge-amber-border: #FDE68A;
+    /* Badges suaves com texto escuro legível */
+    --badge-forest-bg: #EAF4EE;
+    --badge-forest-text: #1B5E42;
+    --badge-forest-border: #C3DFCE;
 
-    --badge-violet-bg: #F5F3FF;
-    --badge-violet-text: #6D28D9;
-    --badge-violet-border: #DDD6FE;
+    --badge-earth-bg: #F5ECE4;
+    --badge-earth-text: #7C5233;
+    --badge-earth-border: #DFC8B5;
 
-    --badge-rose-bg: #FFF1F2;
-    --badge-rose-text: #BE123C;
-    --badge-rose-border: #FECDD3;
+    --badge-amber-bg: #FBF4E2;
+    --badge-amber-text: #8A5E14;
+    --badge-amber-border: #ECD6A2;
 
-    --scroll-track: #EEF2F6;
-    --scroll-thumb: #CBD5E1;
+    --badge-stone-bg: #EFECE5;
+    --badge-stone-text: #4E5A52;
+    --badge-stone-border: #D7D1C5;
+
+    --badge-rose-bg: #FDF0F0;
+    --badge-rose-text: #A63232;
+    --badge-rose-border: #F0C6C6;
+
+    --scroll-track: #EFECE5;
+    --scroll-thumb: #CFC8BA;
 }
 
-/* ===== 2. DARK MODE SECUNDÁRIO (SLATE SÓBRIO) ===== */
+/* ===== 2. MODO ESCURO ORGÂNICO SÓBRIO ===== */
 :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --bg-canvas: #0F172A;
-    --bg-surface: #1E293B;
-    --bg-muted: #162032;
-    --bg-hover: #273549;
-    --bg-login-backdrop: #0F172A;
-    --bg-backdrop: rgba(2, 6, 23, 0.72);
-    --bg-backdrop-strong: rgba(2, 6, 23, 0.84);
+    --bg-canvas: #121714;
+    --bg-surface: #1A211D;
+    --bg-muted: #141B17;
+    --bg-hover: #212B25;
+    --bg-login-backdrop: #121714;
+    --bg-backdrop: rgba(8, 12, 10, 0.72);
+    --bg-backdrop-strong: rgba(8, 12, 10, 0.84);
 
-    --border-subtle: #334155;
-    --border-strong: #475569;
+    --border-subtle: #2A352E;
+    --border-strong: #39483F;
 
-    --primary: #14B8A6;
-    --primary-hover: #0D9488;
-    --primary-tint: rgba(20, 184, 166, 0.14);
-    --primary-border: rgba(20, 184, 166, 0.35);
-    --primary-text: #2DD4BF;
+    --primary: #2D7A56;
+    --primary-hover: #246345;
+    --primary-tint: rgba(45, 122, 86, 0.18);
+    --primary-border: rgba(45, 122, 86, 0.38);
+    --primary-text: #62C393;
 
-    --text-primary: #F8FAFC;
-    --text-secondary: #CBD5E1;
-    --text-muted: #94A3B8;
+    --sidebar-bg: #151C18;
+    --sidebar-border: #2A352E;
+    --sidebar-text: #B5C0B8;
+    --sidebar-text-active: #F3F1EC;
+    --sidebar-hover: #1E2822;
+    --sidebar-active-bg: rgba(45, 122, 86, 0.22);
+    --sidebar-muted: #7E8C83;
+
+    --earth: #A6744F;
+    --amber: #D49B2A;
+
+    --text-primary: #F3F1EC;
+    --text-secondary: #9CA8A0;
+    --text-muted: #7E8B83;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
-    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25), 0 8px 20px rgba(0, 0, 0, 0.18);
-    --shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.55);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.26), 0 8px 20px rgba(0, 0, 0, 0.16);
+    --shadow-modal: 0 22px 50px rgba(0, 0, 0, 0.52);
 
-    --badge-teal-bg: rgba(20, 184, 166, 0.14);
-    --badge-teal-text: #5EEAD4;
-    --badge-teal-border: rgba(20, 184, 166, 0.32);
+    --badge-forest-bg: rgba(45, 122, 86, 0.18);
+    --badge-forest-text: #8AD7AF;
+    --badge-forest-border: rgba(45, 122, 86, 0.36);
 
-    --badge-sky-bg: rgba(56, 189, 248, 0.14);
-    --badge-sky-text: #7DD3FC;
-    --badge-sky-border: rgba(56, 189, 248, 0.32);
+    --badge-earth-bg: rgba(166, 116, 79, 0.18);
+    --badge-earth-text: #DFB08C;
+    --badge-earth-border: rgba(166, 116, 79, 0.36);
 
-    --badge-amber-bg: rgba(245, 158, 11, 0.14);
-    --badge-amber-text: #FCD34D;
-    --badge-amber-border: rgba(245, 158, 11, 0.32);
+    --badge-amber-bg: rgba(212, 155, 42, 0.16);
+    --badge-amber-text: #EBC56D;
+    --badge-amber-border: rgba(212, 155, 42, 0.34);
 
-    --badge-violet-bg: rgba(167, 139, 250, 0.15);
-    --badge-violet-text: #C4B5FD;
-    --badge-violet-border: rgba(167, 139, 250, 0.34);
+    --badge-stone-bg: rgba(156, 168, 160, 0.14);
+    --badge-stone-text: #C5CEC8;
+    --badge-stone-border: rgba(156, 168, 160, 0.28);
 
-    --badge-rose-bg: rgba(244, 63, 94, 0.15);
-    --badge-rose-text: #FDA4AF;
-    --badge-rose-border: rgba(244, 63, 94, 0.34);
+    --badge-rose-bg: rgba(196, 82, 82, 0.16);
+    --badge-rose-text: #E59A9A;
+    --badge-rose-border: rgba(196, 82, 82, 0.34);
 
-    --scroll-track: #0F172A;
-    --scroll-thumb: #334155;
+    --scroll-track: #121714;
+    --scroll-thumb: #2A352E;
 }
 
-/* ===== 3. BASE & TIPOGRAFIA ===== */
+/* ===== 3. BASE & GARANTIA DE OCULTAÇÃO DO SHELL ===== */
 body {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     min-height: 100vh;
 }
 
 h1, h2, h3, h4, h5 {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+#app-container.hidden {
+    display: none !important;
 }
 
 /* ===== 4. SCROLLBAR SUTIL ===== */
@@ -141,7 +169,7 @@ h1, h2, h3, h4, h5 {
     border-radius: 999px;
 }
 
-/* ===== 5. SUPERFÍCIES, BORDAS E INPUTS CLÍNICOS ===== */
+/* ===== 5. SUPERFÍCIES, BORDAS E TEXTOS ===== */
 .surface-canvas {
     background-color: var(--bg-canvas);
 }
@@ -165,8 +193,9 @@ h1, h2, h3, h4, h5 {
 }
 
 .surface-sidebar {
-    background-color: var(--bg-surface);
-    border-right: 1px solid var(--border-subtle);
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    color: var(--sidebar-text);
 }
 
 .surface-modal {
@@ -202,8 +231,20 @@ h1, h2, h3, h4, h5 {
     color: var(--text-muted);
 }
 
-.text-teal-clinical {
+.text-brand-primary {
     color: var(--primary-text);
+}
+
+.text-brand-earth {
+    color: var(--earth);
+}
+
+.text-brand-amber {
+    color: var(--amber);
+}
+
+.text-brand-danger {
+    color: var(--badge-rose-text);
 }
 
 .input-clinical {
@@ -230,53 +271,56 @@ h1, h2, h3, h4, h5 {
 
 /* ===== 6. BOTÕES & NAVEGAÇÃO ===== */
 .btn-primary {
-    background-color: #0F766E;
+    background-color: var(--primary);
     color: #FFFFFF;
-    border: 1px solid #0F766E;
+    border: 1px solid var(--primary);
     box-shadow: var(--shadow-sm);
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-primary:hover {
-    background-color: #115E59;
-    border-color: #115E59;
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .btn-secondary {
     background-color: var(--bg-surface);
-    color: var(--text-secondary);
+    color: var(--text-primary);
     border: 1px solid var(--border-subtle);
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-secondary:hover {
     background-color: var(--bg-hover);
     border-color: var(--border-strong);
-    color: var(--text-primary);
-}
-
-.btn-danger-soft {
-    background-color: var(--badge-rose-bg);
-    color: var(--badge-rose-text);
-    border: 1px solid var(--badge-rose-border);
 }
 
 .sidebar-link {
-    color: var(--text-secondary);
+    color: var(--sidebar-text);
     border: 1px solid transparent;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .sidebar-link:hover {
-    background-color: var(--bg-hover);
-    color: var(--text-primary);
+    background-color: var(--sidebar-hover);
+    color: var(--sidebar-text-active);
 }
 
 .sidebar-link-active {
-    background-color: var(--primary-tint);
-    color: var(--primary-text);
-    border-color: var(--primary-border);
+    background-color: var(--sidebar-active-bg);
+    color: var(--sidebar-text-active);
+    border-color: rgba(255, 255, 255, 0.16);
     font-weight: 700;
+}
+
+.sidebar-muted-text {
+    color: var(--sidebar-muted);
+}
+
+.sidebar-box {
+    background-color: rgba(0, 0, 0, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--sidebar-text-active);
 }
 
 .pill-filter {
@@ -292,14 +336,14 @@ h1, h2, h3, h4, h5 {
 }
 
 .pill-filter-active {
-    background-color: #0F766E;
+    background-color: var(--primary);
     color: #FFFFFF;
-    border-color: #0F766E;
+    border-color: var(--primary);
 }
 
 .table-head-clinical {
     background-color: var(--bg-muted);
-    color: var(--text-muted);
+    color: var(--text-secondary);
     border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -315,16 +359,16 @@ h1, h2, h3, h4, h5 {
 /* ===== 7. BADGES DE CATEGORIA & STATUS ===== */
 .badge-consulta,
 .badge-status-confirmado {
-    background-color: var(--badge-teal-bg);
-    color: var(--badge-teal-text);
-    border: 1px solid var(--badge-teal-border);
+    background-color: var(--badge-forest-bg);
+    color: var(--badge-forest-text);
+    border: 1px solid var(--badge-forest-border);
 }
 
 .badge-vacina,
 .badge-status-concluido {
-    background-color: var(--badge-sky-bg);
-    color: var(--badge-sky-text);
-    border: 1px solid var(--badge-sky-border);
+    background-color: var(--badge-earth-bg);
+    color: var(--badge-earth-text);
+    border: 1px solid var(--badge-earth-border);
 }
 
 .badge-banho,
@@ -335,9 +379,9 @@ h1, h2, h3, h4, h5 {
 }
 
 .badge-exame {
-    background-color: var(--badge-violet-bg);
-    color: var(--badge-violet-text);
-    border: 1px solid var(--badge-violet-border);
+    background-color: var(--badge-stone-bg);
+    color: var(--badge-stone-text);
+    border: 1px solid var(--badge-stone-border);
 }
 
 .badge-alerta,
@@ -353,15 +397,14 @@ h1, h2, h3, h4, h5 {
 }
 
 .perfil-demo-card {
-    background-color: var(--bg-surface);
+    background-color: var(--bg-muted);
     border: 1px solid var(--border-subtle);
-    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .perfil-demo-card:hover {
     border-color: var(--primary);
     background-color: var(--primary-tint);
-    box-shadow: var(--shadow-sm);
 }
 
 .tooltip-info-login {
@@ -383,21 +426,21 @@ h1, h2, h3, h4, h5 {
 
 /* ===== 9. AVISO DE MODO DEMONSTRAÇÃO ===== */
 .aviso-demo {
-    background: #FFFBEB;
-    color: #92400E;
-    border-color: #FDE68A;
+    background: var(--badge-amber-bg);
+    color: var(--badge-amber-text);
+    border-color: var(--badge-amber-border);
 }
 
 :root[data-theme='light'] .aviso-demo {
-    background: #F0FDFA;
-    color: #115E59;
-    border-color: #99F6E4;
+    background: #FBF4E2;
+    color: #7C5233;
+    border-color: #ECD6A2;
 }
 
 :root[data-theme='dark'] .aviso-demo {
-    background: rgba(20, 184, 166, 0.12);
-    color: #99F6E4;
-    border-color: rgba(20, 184, 166, 0.30);
+    background: rgba(212, 155, 42, 0.14);
+    color: #EBC56D;
+    border-color: rgba(212, 155, 42, 0.30);
 }
 
 #aviso-modo-demo {
@@ -416,20 +459,20 @@ h1, h2, h3, h4, h5 {
 /* ===== 10. IMPRESSÃO E PREVIEW CLÍNICO ===== */
 @media screen {
     :root[data-theme='dark'] #doc-print-card {
-        background-color: #1E293B !important;
-        color: #F8FAFC !important;
-        border: 1px solid #334155 !important;
+        background-color: #1A211D !important;
+        color: #F3F1EC !important;
+        border: 1px solid #2A352E !important;
     }
-    :root[data-theme='dark'] #doc-print-card .text-slate-900 { color: #F8FAFC !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-800 { color: #E2E8F0 !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-700 { color: #CBD5E1 !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-500 { color: #94A3B8 !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-900 { color: #F3F1EC !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-800 { color: #D8DBD5 !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-700 { color: #B5C0B8 !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-500 { color: #9CA8A0 !important; }
     :root[data-theme='dark'] #doc-print-card .bg-slate-100,
     :root[data-theme='dark'] #doc-print-card .bg-slate-50 {
-        background-color: #0F172A !important;
-        border-color: #334155 !important;
+        background-color: #121714 !important;
+        border-color: #2A352E !important;
     }
-    :root[data-theme='dark'] #doc-print-card .border-slate-200 { border-color: #334155 !important; }
+    :root[data-theme='dark'] #doc-print-card .border-slate-200 { border-color: #2A352E !important; }
 }
 
 @media print {

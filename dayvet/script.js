@@ -441,7 +441,7 @@ function filtrarSugestoesLogin() {
     box.innerHTML = visiveis.map(a =>
         `<button type="button" onclick="preencherLoginTemporario('${a.role}')" ` +
         `class="perfil-demo-card w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left">` +
-        `<i data-lucide="${a.icone}" class="w-4 h-4 text-teal-clinical"></i>` +
+        `<i data-lucide="${a.icone}" class="w-4 h-4 text-brand-primary"></i>` +
         `<span><span class="block text-xs font-bold text-clinical-primary">${a.rotulo}</span>` +
         `<span class="block text-[10px] text-clinical-muted">acesso rápido — toque para preencher</span></span>` +
         `</button>`
@@ -490,10 +490,38 @@ function gerarIniciaisNome(nome) {
     return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
 
+function definirVisibilidadeApp(autenticado) {
+    fecharSidebarMobile();
+    const app = document.getElementById('app-container');
+    const login = document.getElementById('login-screen');
+    if (app) {
+        app.classList.toggle('hidden', !autenticado);
+        app.classList.toggle('flex', autenticado);
+    }
+    if (login) {
+        login.classList.toggle('hidden', autenticado);
+    }
+}
+
+function atualizarDataHeader() {
+    const el = document.getElementById('header-data-hoje');
+    if (!el) return;
+    try {
+        el.textContent = new Intl.DateTimeFormat('pt-BR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }).format(new Date());
+    } catch (_) {
+        el.textContent = hojeISO();
+    }
+}
+
 function realizarLogin(userObj, role) {
     currentUser = userObj;
     currentRole = role;
-    document.getElementById('login-screen').classList.add('hidden');
+    definirVisibilidadeApp(true);
     document.getElementById('header-user-name').innerText = userObj.nome;
     document.getElementById('header-user-role').innerText = 'Profissão: ' + formatarCargo(userObj.profissao || userObj.role);
     document.getElementById('current-user-role-label').innerText = formatarCargo(role);
@@ -534,10 +562,10 @@ async function handleLogout() {
     const statusAcessoTeste = document.getElementById('acessos-teste-status');
     if (statusAcessoTeste) {
         statusAcessoTeste.textContent = MODO_DADOS === 'demo'
-            ? 'Toque em um cartão acima para entrar diretamente no perfil escolhido.'
+            ? 'Toque em um perfil acima para entrar diretamente.'
             : 'Toque em um perfil para preencher usuário e senha.';
     }
-    document.getElementById('login-screen').classList.remove('hidden');
+    definirVisibilidadeApp(false);
     showToast("Você saiu do sistema.");
 }
 
@@ -551,14 +579,14 @@ function showToast(mensagem, tipo) {
 
     const toast = document.createElement('div');
 
-    let icon = "<i data-lucide='check-circle-2' class='w-4 h-4 text-teal-clinical shrink-0'></i>";
+    let icon = "<i data-lucide='check-circle-2' class='w-4 h-4 text-brand-primary shrink-0'></i>";
     let borderExtra = "border-clinical";
     if (tipo === 'error') {
-        borderExtra = "border-rose-300";
-        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-rose-600 shrink-0'></i>";
+        borderExtra = "border-[#E5B8B8]";
+        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-brand-danger shrink-0'></i>";
     } else if (tipo === 'aviso') {
-        borderExtra = "border-amber-300";
-        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-amber-600 shrink-0'></i>";
+        borderExtra = "border-[#ECD6A2]";
+        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-brand-amber shrink-0'></i>";
     }
 
     toast.className = "surface-card flex items-center gap-3 px-4 py-3 rounded-2xl pointer-events-auto transition-all duration-300 transform translate-y-5 opacity-0 " + borderExtra;
@@ -717,6 +745,12 @@ function alterarRestricaoHoraria() {
 // SEÇÃO 6: AGENDAMENTOS
 // ==========================================================
 
+function iconeEspeciePet(especie) {
+    if (especie === 'Canino') return 'dog';
+    if (especie === 'Felino') return 'cat';
+    return 'paw-print';
+}
+
 function classeCategoriaServico(servico) {
     const texto = String(servico || '');
     if (/vacin/i.test(texto)) return 'badge-vacina';
@@ -855,7 +889,7 @@ function linhaAgendamento(a, expirado) {
     const permConfirmar = ehVacinacao ? 'vacinacao_confirmar' : 'consulta_confirmar';
 
     const btnRegistrarValor = temPermissao('valores_registrar')
-        ? `<button onclick="abrirModalRegistrarValor('${a.id}', ${a.valor})" class='ml-2 text-[10px] font-bold text-teal-clinical hover:underline'>[Editar valor]</button>`
+        ? `<button onclick="abrirModalRegistrarValor('${a.id}', ${a.valor})" class='ml-2 text-[10px] font-bold text-brand-primary hover:underline'>[Editar valor]</button>`
         : '';
     const btnEditar = temPermissao(permEditar)
         ? `<button onclick="editarAgendamentoPrompt('${a.id}')" class='btn-secondary font-bold text-[11px] px-2.5 py-1 rounded-lg'>Editar</button>` : '';
@@ -887,8 +921,15 @@ function linhaAgendamento(a, expirado) {
     return `
         <tr class='table-row-clinical'>
             <td class='py-3.5 px-5'>
-                <div class='font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
-                <div class='text-[11px] text-clinical-muted'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
+                <div class='flex items-center gap-2'>
+                    <span class='w-6 h-6 rounded-lg surface-muted flex items-center justify-center shrink-0 text-brand-primary'>
+                        <i data-lucide='${iconeEspeciePet(pet ? pet.especie : '')}' class='w-3.5 h-3.5'></i>
+                    </span>
+                    <div>
+                        <div class='font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
+                        <div class='text-[11px] text-clinical-secondary'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
+                    </div>
+                </div>
             </td>
             <td class='py-3.5 px-5'>
                 <span class='${catClass} text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mb-1'>${catLabel}</span>
@@ -896,7 +937,7 @@ function linhaAgendamento(a, expirado) {
             </td>
             <td class='py-3.5 px-5 tabular-nums'>
                 <div class='text-clinical-secondary font-medium'>${escaparHtml(a.data)}</div>
-                <div class='text-xs text-teal-clinical font-bold'>${escaparHtml(a.hora)}</div>
+                <div class='text-xs text-brand-primary font-bold'>${escaparHtml(a.hora)}</div>
             </td>
             <td class='py-3.5 px-5 font-bold text-clinical-primary tabular-nums'>
                 <span>R$ ${a.valor.toFixed(2)}</span>
@@ -1285,24 +1326,24 @@ function renderizarTutores() {
         let petsHTML = '';
 
         const btnEditarTutor = temPermissao('tutor_editar')
-            ? `<button onclick="abrirModalEditarTutor('${t.cpf}')" class='text-[11px] text-teal-clinical font-bold hover:underline flex items-center gap-1'>
+            ? `<button onclick="abrirModalEditarTutor('${t.cpf}')" class='text-[11px] text-brand-primary font-bold hover:underline flex items-center gap-1'>
                         <i data-lucide='edit-3' class='w-3 h-3'></i> Editar Tutor
                     </button>` : '';
         const btnArquivar = (!arquivado && temPermissao('tutor_arquivar'))
-            ? `<button onclick="arquivarTutor('${t.cpf}')" class='text-[11px] text-amber-600 font-bold hover:underline'>Arquivar</button>` : '';
+            ? `<button onclick="arquivarTutor('${t.cpf}')" class='text-[11px] text-brand-amber font-bold hover:underline'>Arquivar</button>` : '';
         const btnRestaurar = (arquivado && temPermissao('tutor_arquivar'))
-            ? `<button onclick="restaurarTutor('${t.cpf}')" class='text-[11px] text-teal-clinical font-bold hover:underline'>Restaurar</button>` : '';
+            ? `<button onclick="restaurarTutor('${t.cpf}')" class='text-[11px] text-brand-primary font-bold hover:underline'>Restaurar</button>` : '';
         const btnExcluirTutor = (arquivado && temPermissao('tutor_excluir'))
-            ? `<button onclick="excluirTutorDefinitivo('${t.cpf}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir definitivo</button>` : '';
+            ? `<button onclick="excluirTutorDefinitivo('${t.cpf}')" class='text-[11px] text-brand-danger font-bold hover:underline'>Excluir definitivo</button>` : '';
         const seloArquivado = arquivado
             ? `<span class='badge-banho text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full'>Arquivado</span>` : '';
 
         petsDoTutor.forEach(p => {
             const btnEditarPet = temPermissao('pet_editar')
-                ? `<button onclick="abrirModalEditarPet('${p.id}')" class='text-[11px] text-teal-clinical font-bold hover:underline flex items-center gap-1'>
+                ? `<button onclick="abrirModalEditarPet('${p.id}')" class='text-[11px] text-brand-primary font-bold hover:underline flex items-center gap-1'>
                             <i data-lucide='edit-3' class='w-3 h-3'></i> Editar Pet
                         </button>` : '';
-            const badgeEspecie = p.especie === 'Felino' ? 'badge-exame' : 'badge-consulta';
+            const badgeEspecie = p.especie === 'Felino' ? 'badge-vacina' : 'badge-consulta';
             petsHTML += `
                 <div class='surface-muted p-3.5 rounded-xl space-y-1.5'>
                     <div class='flex justify-between items-center'>
@@ -1310,16 +1351,16 @@ function renderizarTutores() {
                         ${btnEditarPet}
                     </div>
                     <h5 class='font-bold text-clinical-primary text-sm flex items-center gap-1.5 pt-0.5'>
-                        <i data-lucide='paw-print' class='w-3.5 h-3.5 text-teal-clinical'></i> ${escaparHtml(p.nome)}
+                        <i data-lucide='${iconeEspeciePet(p.especie)}' class='w-3.5 h-3.5 text-brand-primary'></i> ${escaparHtml(p.nome)}
                     </h5>
                     <p class='text-xs text-clinical-secondary font-medium tabular-nums'>${escaparHtml(p.raca)}${p.sexo ? ' · ' + escaparHtml(p.sexo) : ''}${p.peso ? ' · ' + escaparHtml(p.peso) + ' kg' : ''}</p>
-                    ${p.alergias && p.alergias !== 'Nenhuma conhecida' ? `<p class='text-[11px] text-rose-600 font-semibold'>Alergia: ${escaparHtml(p.alergias)}</p>` : ''}
+                    ${p.alergias && p.alergias !== 'Nenhuma conhecida' ? `<p class='text-[11px] text-brand-danger font-semibold'>Alergia: ${escaparHtml(p.alergias)}</p>` : ''}
                 </div>
             `;
         });
 
         grid.innerHTML += `
-            <div class='surface-card rounded-2xl ${arquivado ? 'border-amber-300 opacity-85' : ''} p-5 flex flex-col md:flex-row gap-5'>
+            <div class='surface-card rounded-2xl ${arquivado ? 'border-[#D49B2A] opacity-85' : ''} p-5 flex flex-col md:flex-row gap-5'>
                 <div class='md:w-1/3 space-y-2 border-b md:border-b-0 md:border-r border-clinical pb-4 md:pb-0 md:pr-5'>
                     <div class='flex items-center justify-between gap-2'>
                         <h4 class='font-extrabold text-clinical-primary text-base flex items-center gap-2 flex-wrap'>${escaparHtml(t.nome)} ${seloArquivado}</h4>
@@ -1627,13 +1668,13 @@ function renderizarHistoricoClinico() {
         }
 
         const btnImprimir = temPermissao('clinica_imprimir')
-            ? `<button onclick="imprimirDocumentoGenerico('${h.id}')" class='text-[11px] text-teal-clinical font-bold flex items-center gap-1 hover:underline'>
+            ? `<button onclick="imprimirDocumentoGenerico('${h.id}')" class='text-[11px] text-brand-primary font-bold flex items-center gap-1 hover:underline'>
                         <i data-lucide='printer' class='w-3.5 h-3.5'></i> Imprimir ${escaparHtml(docLabel)}
                     </button>` : `<span></span>`;
         const btnEditar = temPermissao('clinica_editar')
             ? `<button onclick="editarDocumentoClinico('${h.id}')" class='text-[11px] text-clinical-secondary font-bold hover:underline'>Editar</button>` : '';
         const btnExcluir = temPermissao('clinica_excluir')
-            ? `<button onclick="excluirDocumentoClinico('${h.id}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : '';
+            ? `<button onclick="excluirDocumentoClinico('${h.id}')" class='text-[11px] text-brand-danger font-bold hover:underline'>Excluir</button>` : '';
 
         container.innerHTML += `
             <div class='surface-muted p-4 rounded-xl space-y-2.5'>
@@ -1698,8 +1739,8 @@ function renderizarTiposVacina() {
             <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
                 <span class='text-xs font-bold text-clinical-primary'>${escaparHtml(t)}</span>
                 <div class='flex items-center gap-3 shrink-0'>
-                    ${temPermissao('vacina_tipos_editar') ? `<button onclick="editarTipoVacinaPrompt(${idx})" class='text-[11px] text-teal-clinical font-bold hover:underline'>Editar</button>` : ''}
-                    ${temPermissao('vacina_tipos_excluir') ? `<button onclick="excluirTipoVacina(${idx})" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
+                    ${temPermissao('vacina_tipos_editar') ? `<button onclick="editarTipoVacinaPrompt(${idx})" class='text-[11px] text-brand-primary font-bold hover:underline'>Editar</button>` : ''}
+                    ${temPermissao('vacina_tipos_excluir') ? `<button onclick="excluirTipoVacina(${idx})" class='text-[11px] text-brand-danger font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -1816,8 +1857,8 @@ function renderizarTiposRaca() {
             <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
                 <span class='text-xs font-bold text-clinical-primary'>${escaparHtml(r)}</span>
                 <div class='flex items-center gap-3 shrink-0'>
-                    ${temPermissao('raca_tipos_editar') ? `<button onclick="editarTipoRacaPrompt(${idx})" class='text-[11px] text-teal-clinical font-bold hover:underline'>Editar</button>` : ''}
-                    ${temPermissao('raca_tipos_excluir') ? `<button onclick="excluirTipoRaca(${idx})" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
+                    ${temPermissao('raca_tipos_editar') ? `<button onclick="editarTipoRacaPrompt(${idx})" class='text-[11px] text-brand-primary font-bold hover:underline'>Editar</button>` : ''}
+                    ${temPermissao('raca_tipos_excluir') ? `<button onclick="excluirTipoRaca(${idx})" class='text-[11px] text-brand-danger font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -2061,15 +2102,15 @@ function renderizarAnexos() {
         lista.innerHTML += `
             <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
                 <div class='flex items-center gap-2.5 min-w-0'>
-                    <i data-lucide='paperclip' class='w-4 h-4 text-teal-clinical shrink-0'></i>
+                    <i data-lucide='paperclip' class='w-4 h-4 text-brand-primary shrink-0'></i>
                     <div class='min-w-0'>
                         <p class='text-xs font-bold text-clinical-primary truncate'>${escaparHtml(a.nome)}</p>
                         <p class='text-[11px] text-clinical-muted tabular-nums'>${a.tamanhoKb} KB · ${escaparHtml(a.data)}${pet ? ' · ' + escaparHtml(pet.nome) : ''}${tutor ? ' · ' + escaparHtml(tutor.nome) : ''}</p>
                     </div>
                 </div>
                 <div class='flex items-center gap-3 shrink-0'>
-                    <button onclick="abrirAnexo('${a.id}')" class='text-[11px] text-teal-clinical font-bold hover:underline'>Abrir</button>
-                    ${temPermissao('clinica_excluir') ? `<button onclick="excluirAnexo('${a.id}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
+                    <button onclick="abrirAnexo('${a.id}')" class='text-[11px] text-brand-primary font-bold hover:underline'>Abrir</button>
+                    ${temPermissao('clinica_excluir') ? `<button onclick="excluirAnexo('${a.id}')" class='text-[11px] text-brand-danger font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -2305,7 +2346,7 @@ function renderizarRelatorioServicos() {
                 <td class='py-3.5 px-5 font-bold text-clinical-primary'>${escaparHtml(nome)}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${g.qtde}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${pctConfirmados}%</td>
-                <td class='py-3.5 px-5 font-bold text-teal-clinical tabular-nums'>${formatarMoeda(g.receita)}</td>
+                <td class='py-3.5 px-5 font-bold text-brand-primary tabular-nums'>${formatarMoeda(g.receita)}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${formatarMoeda(ticketMedio)}</td>
             </tr>
         `;
@@ -2355,7 +2396,7 @@ function renderizarRelatorioTutor() {
                 <td class='py-3.5 px-5 font-bold text-clinical-primary'>${escaparHtml(l.nome)}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${l.pets}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${l.qtde}</td>
-                <td class='py-3.5 px-5 font-bold text-teal-clinical tabular-nums'>${formatarMoeda(l.valorTotal)}</td>
+                <td class='py-3.5 px-5 font-bold text-brand-primary tabular-nums'>${formatarMoeda(l.valorTotal)}</td>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${escaparHtml(l.ultimaData || '—')}</td>
             </tr>
         `;
@@ -2406,7 +2447,7 @@ function renderizarRelatorioPeriodo() {
             <tr class='table-row-clinical'>
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>
                     <div>${escaparHtml(a.data)}</div>
-                    <div class='text-[11px] text-teal-clinical font-bold'>${escaparHtml(a.hora)}</div>
+                    <div class='text-[11px] text-brand-primary font-bold'>${escaparHtml(a.hora)}</div>
                 </td>
                 <td class='py-3.5 px-5'>
                     <div class='font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
@@ -2466,9 +2507,9 @@ function renderizarUsuarios() {
                 <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${escaparHtml(u.cpf)}</td>
                 <td class='py-3.5 px-5'><span class='${badgeStatus} text-[10px] font-bold px-2.5 py-0.5 rounded-full'>${status}</span></td>
                 <td class='py-3.5 px-5 text-right space-x-3'>
-                    ${u.id !== currentUser?.id ? `<button onclick="abrirModalEditarPermissao('${u.id}', '${u.role}')" class='text-teal-clinical font-bold hover:underline text-xs'>Editar Permissão</button>` : ''}
-                    ${u.id !== currentUser?.id ? `<button onclick="alternarAcessoUsuario('${u.id}')" class='text-amber-600 font-bold hover:underline text-xs'>${u.active ? 'Desativar' : 'Reativar'}</button>` : ''}
-                    ${u.id !== currentUser?.id ? `<button onclick="excluirUsuarioLogin('${u.id}')" class='text-rose-600 font-bold hover:underline text-xs'>Excluir Login</button>` : ''}
+                    ${u.id !== currentUser?.id ? `<button onclick="abrirModalEditarPermissao('${u.id}', '${u.role}')" class='text-brand-primary font-bold hover:underline text-xs'>Editar Permissão</button>` : ''}
+                    ${u.id !== currentUser?.id ? `<button onclick="alternarAcessoUsuario('${u.id}')" class='text-brand-amber font-bold hover:underline text-xs'>${u.active ? 'Desativar' : 'Reativar'}</button>` : ''}
+                    ${u.id !== currentUser?.id ? `<button onclick="excluirUsuarioLogin('${u.id}')" class='text-brand-danger font-bold hover:underline text-xs'>Excluir Login</button>` : ''}
                 </td>
             </tr>
         `;
@@ -2735,7 +2776,7 @@ async function recuperarSenhaConfirmar() {
         currentRole = '';
         limparDadosAutenticados();
         fecharModalRecuperarSenha();
-        document.getElementById('login-screen').classList.remove('hidden');
+        definirVisibilidadeApp(false);
         showToast("Senha alterada com sucesso. Faça login com a nova senha.");
     } catch (erro) {
         console.error("Falha ao redefinir a senha.", erro);
@@ -2752,6 +2793,7 @@ async function recuperarSenhaConfirmar() {
 let _mustChangeUser = null;
 function abrirModalForcarTrocaSenha(user) {
     _mustChangeUser = user;
+    definirVisibilidadeApp(false);
     document.getElementById('forcar-senha-etapa').classList.remove('hidden');
     document.getElementById('forcar-senha-nova').value = '';
     document.getElementById('forcar-senha-confirmar').value = '';
@@ -2764,7 +2806,7 @@ function abrirModalForcarTrocaSenha(user) {
 async function fecharModalForcarTrocaSenha(encerraSessao = true) {
     const user = _mustChangeUser;
     document.getElementById('forcar-senha-etapa').classList.add('hidden');
-    document.getElementById('login-screen').classList.remove('hidden');
+    definirVisibilidadeApp(false);
     _mustChangeUser = null;
     if (encerraSessao && user && (MODO_AUTENTICACAO === 'supabase' || MODO_DADOS === 'demo')) {
         try {
@@ -2974,24 +3016,24 @@ function obterPaletaGraficos() {
     const escuro = document.documentElement.getAttribute('data-theme') === 'dark';
     return escuro
         ? {
-            primaria: '#14B8A6',
-            primariaFill: 'rgba(20, 184, 166, 0.16)',
-            secundaria: '#38BDF8',
-            grid: 'rgba(148, 163, 184, 0.14)',
-            ticks: '#94A3B8',
-            tooltipBg: '#1E293B',
-            tooltipBorder: '#334155',
-            tooltipText: '#F8FAFC'
+            primaria: '#2D7A56',
+            primariaFill: 'rgba(45, 122, 86, 0.18)',
+            secundaria: '#A6744F',
+            grid: '#2A352E',
+            ticks: '#9CA8A0',
+            tooltipBg: '#1A211D',
+            tooltipBorder: '#2A352E',
+            tooltipText: '#F3F1EC'
         }
         : {
-            primaria: '#0F766E',
-            primariaFill: 'rgba(15, 118, 110, 0.12)',
-            secundaria: '#0284C7',
-            grid: '#E2E8F0',
-            ticks: '#64748B',
+            primaria: '#1B5E42',
+            primariaFill: 'rgba(27, 94, 66, 0.12)',
+            secundaria: '#7C5233',
+            grid: '#E5E0D8',
+            ticks: '#5C6660',
             tooltipBg: '#FFFFFF',
-            tooltipBorder: '#E2E8F0',
-            tooltipText: '#0F172A'
+            tooltipBorder: '#E5E0D8',
+            tooltipText: '#1F2421'
         };
 }
 
@@ -3206,7 +3248,7 @@ function renderizarProximaConsulta() {
     box.innerHTML = `
         <div class='surface-muted flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl'>
             <div class='space-y-1'>
-                <p class='font-bold text-clinical-primary text-sm'>${escaparHtml(pet ? pet.nome : 'N/A')} <span class='text-xs text-teal-clinical font-semibold'>· ${escaparHtml(a.servico)}${a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</span></p>
+                <p class='font-bold text-clinical-primary text-sm'>${escaparHtml(pet ? pet.nome : 'N/A')} <span class='text-xs text-brand-primary font-semibold'>· ${escaparHtml(a.servico)}${a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</span></p>
                 <p class='text-xs text-clinical-muted tabular-nums'>${escaparHtml(tutor ? tutor.nome : 'N/A')} · ${escaparHtml(a.data)} às ${escaparHtml(a.hora)}</p>
             </div>
             <button onclick="switchTab('agendamentos')" class='btn-primary px-4 py-2 text-xs font-bold rounded-xl shrink-0'>Ver agenda</button>
@@ -3337,8 +3379,10 @@ function inicializarTooltipInfoLogin() {
 
 window.onload = async function() {
     const parametrosAuth = new URLSearchParams(window.location.hash.slice(1));
+    definirVisibilidadeApp(false);
     inicializarTema();
     aplicarAvisoModoDados();
+    atualizarDataHeader();
     inicializarTooltipInfoLogin();
     const clinicaData = document.getElementById('clinica-data');
     if (clinicaData) clinicaData.value = hojeISO();

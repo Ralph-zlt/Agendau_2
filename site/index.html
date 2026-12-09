@@ -3,264 +3,61 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DayVet-Gestão | Sistema SaaS para Clínicas Veterinárias</title>
+    <meta http-equiv="refresh" content="0; url=dayvet/">
+    <title>DayVet-Gestão</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
-      :root {
-        color-scheme: light;
-        --canvas: #F6F9F9;
-        --surface: #FFFFFF;
-        --border: #E2E8F0;
-        --primary: #0F766E;
-        --primary-hover: #115E59;
-        --primary-tint: #F0FDFA;
-        --primary-border: #99F6E4;
-        --text-primary: #0F172A;
-        --text-secondary: #334155;
-        --text-muted: #64748B;
-      }
-      * { box-sizing: border-box; }
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-        color: var(--text-primary);
-        background: var(--canvas);
-        -webkit-font-smoothing: antialiased;
-      }
-      .topbar {
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-      }
-      .topbar-inner, main {
-        width: min(1060px, calc(100% - 40px));
-        margin: 0 auto;
-      }
-      .topbar-inner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 16px 0;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-weight: 800;
-        font-size: 1.05rem;
-        color: var(--text-primary);
-        text-decoration: none;
-      }
-      .brand-mark {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: var(--primary);
-        color: #FFFFFF;
         display: grid;
         place-items: center;
-        font-size: 1.1rem;
-      }
-      main {
-        padding: 56px 0 64px;
-      }
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        background: var(--primary-tint);
-        border: 1px solid var(--primary-border);
-        color: var(--primary);
-        font-size: 0.78rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-      }
-      h1 {
-        max-width: 780px;
-        margin: 18px 0 14px;
-        font-size: clamp(2rem, 5vw, 3.4rem);
-        line-height: 1.08;
-        letter-spacing: -0.025em;
-        color: var(--text-primary);
-      }
-      .lead {
-        max-width: 680px;
-        margin: 0;
-        color: var(--text-secondary);
-        font-size: 1.05rem;
-        line-height: 1.65;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin: 28px 0 44px;
-      }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 13px 22px;
-        border-radius: 12px;
-        font-size: 0.92rem;
-        font-weight: 700;
-        text-decoration: none;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-      }
-      .btn-primary {
-        background: var(--primary);
-        color: #FFFFFF;
-        border: 1px solid var(--primary);
-        box-shadow: 0 4px 14px rgba(15, 118, 110, 0.20);
-      }
-      .btn-primary:hover {
-        background: var(--primary-hover);
-        border-color: var(--primary-hover);
-      }
-      .btn-secondary {
-        background: var(--surface);
-        color: var(--text-secondary);
-        border: 1px solid var(--border);
-      }
-      .btn-secondary:hover {
-        border-color: #CBD5E1;
-        color: var(--text-primary);
-      }
-      .section-title {
-        margin: 0 0 14px;
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--text-muted);
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 16px;
-        margin-bottom: 36px;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background: #F7F5F0;
+        color: #1F2421;
       }
       .card {
-        padding: 22px;
-        border: 1px solid var(--border);
+        background: #FFFFFF;
+        border: 1px solid #E5E0D8;
         border-radius: 16px;
-        background: var(--surface);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
+        padding: 28px 32px;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(31, 36, 33, 0.04);
       }
-      .card h2 {
-        margin: 10px 0 6px;
-        font-size: 1rem;
-        color: var(--text-primary);
-      }
-      .card p {
+      p {
         margin: 0;
-        font-size: 0.88rem;
-        line-height: 1.55;
-        color: var(--text-secondary);
-      }
-      .badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.72rem;
         font-weight: 700;
+        font-size: 0.95rem;
+        color: #1F2421;
       }
-      .badge-teal { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; }
-      .badge-sky { background: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD; }
-      .badge-amber { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
-      .badge-violet { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
-      code {
-        background: #F1F5F9;
-        color: var(--primary);
-        padding: 2px 6px;
-        border-radius: 6px;
-        font-size: 0.82rem;
-        font-weight: 600;
+      span {
+        display: block;
+        margin-top: 6px;
+        font-size: 0.8rem;
+        color: #5C6660;
       }
-      footer {
-        margin-top: 40px;
-        padding-top: 20px;
-        border-top: 1px solid var(--border);
-        color: var(--text-muted);
-        font-size: 0.85rem;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 12px;
+      a {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: #1B5E42;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.88rem;
+        text-decoration: none;
       }
+      a:hover { background: #144933; }
     </style>
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="dayvet/">
-          <span class="brand-mark" aria-hidden="true">🐾</span>
-          <span>DayVet-Gestão</span>
-        </a>
-        <a class="btn btn-primary" style="padding: 9px 16px; font-size: 0.82rem;" href="dayvet/">Abrir Demo Interativa</a>
-      </div>
-    </header>
-
-    <main>
-      <div class="pill">Demonstração Interativa · Portfólio</div>
-      <h1>Gestão clínica e agenda inteligente para clínicas veterinárias.</h1>
-      <p class="lead">
-        Explore o DayVet-Gestão diretamente no navegador em modo demonstração com persistência local
-        (<code>localStorage</code>), dados dinâmicos para a semana atual, controle de acesso por perfil (RBAC)
-        e suporte a tema claro e escuro.
-      </p>
-
-      <div class="actions">
-        <a class="btn btn-primary" href="dayvet/">Abrir Demonstração Interativa →</a>
-        <a class="btn btn-secondary" href="https://github.com/Ralph-zlt/Agendau_2">Ver código no GitHub</a>
-      </div>
-
-      <p class="section-title">Perfis de acesso (1 clique na tela de login)</p>
-      <section class="grid">
-        <article class="card">
-          <span class="badge badge-teal">Admin</span>
-          <h2>Raphael Dias</h2>
-          <p>Acesso completo: dashboard financeiro, agenda, tutores/pets, módulo clínico, relatórios e gestão de usuários. Usuário <code>raphael_dias</code> (ou atalho <code>1</code>).</p>
-        </article>
-        <article class="card">
-          <span class="badge badge-sky">Veterinário</span>
-          <h2>Dra. Laís · CRMV-SP</h2>
-          <p>Agenda do dia, consultas e vacinas, receituário, imunização e anexos clínicos (financeiro oculto por RBAC). Usuário <code>lais_vet</code> (ou atalho <code>2</code>).</p>
-        </article>
-        <article class="card">
-          <span class="badge badge-amber">Recepção · Funcionário</span>
-          <h2>Douglas</h2>
-          <p>Cadastro e manutenção de tutores e pets, catálogo de raças e visualização de agenda (sem módulo clínico). Usuário <code>douglas_funcionario</code> (ou atalho <code>3</code>).</p>
-        </article>
-      </section>
-
-      <p class="section-title">Destaques do sistema</p>
-      <section class="grid">
-        <article class="card">
-          <span class="badge badge-teal">Dashboard & KPIs</span>
-          <h2>Visão operacional e receita</h2>
-          <p>Gráficos Chart.js responsivos por período (mensal, semanal e anual) com separação entre visão administrativa e agenda clínica.</p>
-        </article>
-        <article class="card">
-          <span class="badge badge-violet">Prontuário & Documentos</span>
-          <h2>Receitas, vacinas e anexos</h2>
-          <p>Emissão e impressão de receitas e comprovantes com assinatura por CRMV, além de upload e visualização local de anexos.</p>
-        </article>
-        <article class="card">
-          <span class="badge badge-sky">Regras & Persistência</span>
-          <h2>Seed dinâmico + reset</h2>
-          <p>Agenda sempre populada com datas relativas ao dia de hoje, CPF validado e botão "Resetar dados demo" no topo do app.</p>
-        </article>
-      </section>
-
-      <footer>
-        <span>DayVet-Gestão · HTML, CSS, JavaScript, Tailwind CSS e Chart.js</span>
-        <span>Modo demonstração offline no GitHub Pages (compatível com Supabase em <code>?modo=real</code>)</span>
-      </footer>
-    </main>
+    <div class="card">
+      <p>Abrindo DayVet-Gestão...</p>
+      <span>Redirecionando para o acesso ao sistema</span>
+      <a href="dayvet/">Entrar no sistema</a>
+    </div>
+    <script>window.location.replace("dayvet/");</script>
   </body>
 </html>

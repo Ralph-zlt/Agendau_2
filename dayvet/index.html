@@ -2,16 +2,16 @@
 <html lang="pt-BR" data-theme="light">
 <head>
     <!-- ==========================================================
-         DAYVET-GESTÃO — Estrutura da Aplicação (SaaS Clínico)
+         DAYVET-GESTÃO — Estrutura da Aplicação
          ========================================================== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DayVet-Gestão | Gestão Clínica Veterinária</title>
+    <title>DayVet-Gestão | Sistema de Gestão Veterinária</title>
 
-    <!-- Google Fonts: Plus Jakarta Sans + Inter -->
+    <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,13 +20,14 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
                     },
                     colors: {
-                        'clinical-canvas': '#F6F9F9',
-                        'clinical-primary': '#0F766E',
-                        'clinical-hover': '#115E59',
-                        'clinical-tint': '#F0FDFA',
+                        'linen-canvas': '#F7F5F0',
+                        'forest-primary': '#1B5E42',
+                        'forest-hover': '#144933',
+                        'earth-brown': '#7C5233',
+                        'amber-warm': '#D49B2A',
                     }
                 }
             }
@@ -40,10 +41,10 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- Design System Clínico -->
+    <!-- Design System Orgânico -->
     <link rel="stylesheet" href="styles.css">
 
-    <!-- Tema padrão: Light Mode (dark mode secundário via localStorage) -->
+    <!-- Tema padrão: Modo Claro (Dark orgânico opcional via localStorage) -->
     <script>
         (function() {
             var tema = localStorage.getItem('dayvet-tema') || 'light';
@@ -53,184 +54,139 @@
 </head>
 <body class="flex flex-col min-h-screen custom-scrollbar antialiased">
 
-    <!-- Toast Container (notificações) -->
-    <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-3 max-w-md pointer-events-none"></div>
+    <!-- Toast Container (canto inferior direito para nunca cobrir o botão de tema ou header) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
 
-    <!-- ===================== TELA DE LOGIN (SPLIT-SCREEN CLÍNICO) ===================== -->
+    <!-- ===================== TELA DE LOGIN CENTRALIZADA ===================== -->
     <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6">
-        <div class="my-auto surface-card rounded-3xl max-w-5xl w-full overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative">
-            <!-- Botão de tema no login -->
-            <button onclick="alternarTema()" id="btn-tema-login"
-                title="Alternar tema claro/escuro"
-                aria-label="Alternar tema claro/escuro"
-                class="btn-secondary absolute top-4 right-4 w-9 h-9 rounded-xl flex items-center justify-center z-[61]">
-                <i data-lucide="moon" class="w-4 h-4" id="icone-tema-login"></i>
-            </button>
+        <!-- Botão de alternar tema livre no canto superior direito -->
+        <button onclick="alternarTema()" id="btn-tema-login"
+            title="Alternar tema claro/escuro"
+            aria-label="Alternar tema claro/escuro"
+            class="btn-secondary fixed top-4 right-4 w-10 h-10 rounded-xl flex items-center justify-center z-[61] shadow-sm">
+            <i data-lucide="moon" class="w-4 h-4" id="icone-tema-login"></i>
+        </button>
 
-            <!-- Coluna Esquerda: Apresentação DayVet -->
-            <div id="login-cabecalho" class="lg:col-span-5 bg-gradient-to-br from-[#0F766E] to-[#115E59] text-white p-8 lg:p-10 flex flex-col justify-between gap-8">
-                <div class="space-y-6">
-                    <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
-                            <i data-lucide="paw-print" class="w-6 h-6 text-white"></i>
-                        </div>
-                        <div>
-                            <h1 class="font-extrabold text-2xl tracking-tight leading-none">DayVet-Gestão</h1>
-                            <p class="text-[11px] font-medium text-teal-100 mt-1">Plataforma Clínica & Pet Shop</p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3">
-                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-white/15 border border-white/20 px-3 py-1 rounded-full text-teal-50">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                            Controle de Acesso por Perfil (RBAC)
-                        </span>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">
-                            Operação veterinária organizada do agendamento ao prontuário.
-                        </h2>
-                        <p class="text-sm text-teal-50/90 leading-relaxed">
-                            Painel administrativo, agenda por especialidade, cadastro de tutores e pets, prescrições e imunização em um fluxo clínico limpo.
-                        </p>
-                    </div>
+        <!-- Card centralizado único (sem painel lateral) -->
+        <div class="my-auto surface-card max-w-[440px] w-full rounded-2xl p-6 sm:p-7 space-y-5 relative">
+            <!-- 1) Emblema minimalista + Título e subtítulo -->
+            <div class="flex flex-col items-center text-center space-y-2.5 pt-1">
+                <div class="w-12 h-12 rounded-2xl bg-[#1B5E42] text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="paw-print" class="w-6 h-6"></i>
                 </div>
-
-                <div class="space-y-3 pt-4 border-t border-white/15">
-                    <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <i data-lucide="calendar-check" class="w-4 h-4 text-teal-100"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold">Agenda por categoria e horário</p>
-                            <p class="text-[11px] text-teal-100/80">Consultas, vacinas, banho & tosa, exames e histórico.</p>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <i data-lucide="stethoscope" class="w-4 h-4 text-teal-100"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold">Prontuário & documentos clínicos</p>
-                            <p class="text-[11px] text-teal-100/80">Receituário com CRMV, vacinas e anexos locais.</p>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <i data-lucide="database" class="w-4 h-4 text-teal-100"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold">Modo Demonstração Portfólio</p>
-                            <p class="text-[11px] text-teal-100/80">Persistência local em localStorage com reset instantâneo.</p>
-                        </div>
-                    </div>
+                <div>
+                    <h1 class="font-extrabold text-2xl tracking-tight text-clinical-primary leading-tight">DayVet-Gestão</h1>
+                    <p class="text-xs text-clinical-secondary mt-0.5">Gestão clínica e agenda veterinária</p>
                 </div>
             </div>
 
-            <!-- Coluna Direita: Acesso Rápido RBAC + Credenciais -->
-            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-5">
-                <div class="pr-10">
-                    <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Acessar ambiente</h3>
-                    <p class="text-xs text-clinical-muted mt-1">Escolha um perfil de demonstração em 1 clique ou informe suas credenciais abaixo.</p>
+            <!-- 2) Pill discreta de Modo Demonstração -->
+            <div id="aviso-login-demo" class="aviso-demo text-[11px] font-semibold rounded-xl px-3 py-2 border flex items-center justify-center gap-2 text-center" role="status">
+                <i data-lucide="database" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Modo Demonstração · dados locais no navegador (<strong>nada é salvo</strong> em servidor).</span>
+            </div>
+
+            <!-- 3) 3 linhas horizontais empilhadas de acesso rápido por perfil RBAC -->
+            <div id="acessos-teste" class="space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-clinical-muted">Acesso rápido (1 clique)</p>
+
+                <button type="button" onclick="acessarPerfilRapido('admin')"
+                    class="perfil-demo-card w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-lg badge-consulta flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-clinical-primary truncate">Raphael Dias</span>
+                            <span class="block text-[11px] text-clinical-secondary truncate">Financeiro, agenda, clínico e usuários</span>
+                        </span>
+                    </div>
+                    <span class="badge-consulta text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">Administrador</span>
+                </button>
+
+                <button type="button" onclick="acessarPerfilRapido('veterinario')"
+                    class="perfil-demo-card w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-lg badge-vacina flex items-center justify-center shrink-0">
+                            <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-clinical-primary truncate">Dra. Laís</span>
+                            <span class="block text-[11px] text-clinical-secondary truncate">Agenda clínica, receitas e vacinas</span>
+                        </span>
+                    </div>
+                    <span class="badge-vacina text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">Veterinário</span>
+                </button>
+
+                <button type="button" onclick="acessarPerfilRapido('funcionario')"
+                    class="perfil-demo-card w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-lg badge-banho flex items-center justify-center shrink-0">
+                            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-clinical-primary truncate">Douglas</span>
+                            <span class="block text-[11px] text-clinical-secondary truncate">Tutores, pets, raças (Funcionário)</span>
+                        </span>
+                    </div>
+                    <span class="badge-banho text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">Recepção</span>
+                </button>
+
+                <p id="acessos-teste-status" class="text-[11px] text-clinical-muted pt-0.5">Toque em um perfil acima para entrar diretamente.</p>
+            </div>
+
+            <!-- 4) Separador + Formulário de credenciais -->
+            <div class="relative flex items-center">
+                <div class="flex-grow border-t border-clinical"></div>
+                <span class="shrink mx-3 text-[11px] font-semibold text-clinical-muted">ou entre com credenciais</span>
+                <div class="flex-grow border-t border-clinical"></div>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">CPF, e-mail ou usuário</label>
+                    <div class="relative group/info">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-clinical-muted">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="login-cpf" placeholder="usuário, CPF ou email@dominio.com" required autocomplete="off"
+                            oninput="filtrarSugestoesLogin()" onfocus="filtrarSugestoesLogin()"
+                            aria-describedby="tooltip-info-login"
+                            class="input-clinical w-full rounded-xl pl-10 pr-10 py-2.5 text-sm">
+                        <button type="button" id="btn-info-login" aria-label="Sobre o acesso" aria-describedby="tooltip-info-login" aria-expanded="false"
+                            class="btn-secondary absolute inset-y-0 right-1.5 my-1.5 flex w-7 items-center justify-center rounded-lg">
+                            <i data-lucide="info" class="w-3.5 h-3.5 pointer-events-none"></i>
+                        </button>
+                        <span id="tooltip-info-login" role="tooltip"
+                            class="tooltip-info-login pointer-events-none invisible absolute bottom-full right-0 z-10 mb-2 w-64 rounded-xl px-3.5 py-2.5 text-left text-[11px] font-medium leading-snug opacity-0 transition-opacity duration-75 group-hover/info:visible group-hover/info:opacity-100 group-focus-within/info:visible group-focus-within/info:opacity-100">
+                            Aceita usuário, CPF ou e-mail. Atalhos numéricos 1, 2 e 3 também funcionam com a senha padrão Veterin@ria.
+                        </span>
+                    </div>
+                    <div id="login-sugestoes" class="hidden mt-2 space-y-1.5"></div>
                 </div>
 
-                <p id="aviso-login-demo" class="aviso-demo text-xs font-semibold rounded-xl px-3.5 py-2.5 border flex items-center gap-2" role="status">
-                    <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
-                    <span>Modo Demonstração: dados salvos apenas localmente no navegador (<strong>nada é salvo</strong> em servidor externo).</span>
-                </p>
-
-                <!-- Acesso rápido em 1 clique por perfil RBAC -->
-                <div id="acessos-teste" class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-clinical-muted">Acesso rápido por perfil (1 clique)</p>
-                        <span class="text-[11px] font-semibold text-teal-clinical">RBAC ativo</span>
+                <div id="password-group">
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Senha</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-clinical-muted">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="login-password" placeholder="••••••••" required class="input-clinical w-full rounded-xl pl-10 pr-3.5 py-2.5 text-sm">
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <button type="button" onclick="acessarPerfilRapido('admin')"
-                            class="perfil-demo-card rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="badge-consulta text-[10px] font-bold px-2 py-0.5 rounded-full">Admin</span>
-                                <i data-lucide="shield-check" class="w-4 h-4 text-teal-clinical"></i>
-                            </div>
-                            <span class="text-xs font-extrabold text-clinical-primary">Raphael Dias</span>
-                            <span class="text-[11px] text-clinical-muted leading-snug">Financeiro, agenda, tutores, clínico, relatórios e usuários.</span>
-                        </button>
-
-                        <button type="button" onclick="acessarPerfilRapido('veterinario')"
-                            class="perfil-demo-card rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="badge-vacina text-[10px] font-bold px-2 py-0.5 rounded-full">Veterinário</span>
-                                <i data-lucide="stethoscope" class="w-4 h-4 text-sky-600"></i>
-                            </div>
-                            <span class="text-xs font-extrabold text-clinical-primary">Dra. Laís</span>
-                            <span class="text-[11px] text-clinical-muted leading-snug">Agenda do dia, consultas, vacinas, receitas e anexos (sem financeiro).</span>
-                        </button>
-
-                        <button type="button" onclick="acessarPerfilRapido('funcionario')"
-                            class="perfil-demo-card rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="badge-banho text-[10px] font-bold px-2 py-0.5 rounded-full">Recepção · Funcionário</span>
-                                <i data-lucide="clipboard-list" class="w-4 h-4 text-amber-600"></i>
-                            </div>
-                            <span class="text-xs font-extrabold text-clinical-primary">Douglas</span>
-                            <span class="text-[11px] text-clinical-muted leading-snug">Tutores, pets, catálogo de raças e agenda (sem módulo clínico).</span>
-                        </button>
-                    </div>
-                    <p id="acessos-teste-status" class="text-[11px] font-medium text-clinical-muted">Toque em um cartão acima para entrar diretamente no perfil escolhido.</p>
+                    <p class="text-[11px] text-clinical-muted mt-1" id="login-hint">Senha demo: <code class="font-semibold text-brand-primary">Veterin@ria</code></p>
                 </div>
 
-                <div class="relative flex items-center py-1">
-                    <div class="flex-grow border-t border-clinical"></div>
-                    <span class="shrink mx-3 text-[11px] font-semibold text-clinical-muted">ou entre com credenciais</span>
-                    <div class="flex-grow border-t border-clinical"></div>
-                </div>
+                <button type="submit" class="btn-primary w-full font-bold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 text-sm">
+                    <span>Entrar</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
 
-                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1.5">CPF, e-mail ou usuário</label>
-                        <div class="relative group/info">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-clinical-muted">
-                                <i data-lucide="user" class="w-4 h-4"></i>
-                            </span>
-                            <input type="text" id="login-cpf" placeholder="usuário, CPF ou email@dominio.com" required autocomplete="off"
-                                oninput="filtrarSugestoesLogin()" onfocus="filtrarSugestoesLogin()"
-                                aria-describedby="tooltip-info-login"
-                                class="input-clinical w-full rounded-xl pl-10 pr-10 py-2.5 text-sm">
-                            <button type="button" id="btn-info-login" aria-label="Sobre o acesso" aria-describedby="tooltip-info-login" aria-expanded="false"
-                                class="btn-secondary absolute inset-y-0 right-1.5 my-1.5 flex w-7 items-center justify-center rounded-lg">
-                                <i data-lucide="info" class="w-3.5 h-3.5 pointer-events-none"></i>
-                            </button>
-                            <span id="tooltip-info-login" role="tooltip"
-                                class="tooltip-info-login pointer-events-none invisible absolute bottom-full right-0 z-10 mb-2 w-72 rounded-xl px-3.5 py-2.5 text-left text-[11px] font-medium leading-snug opacity-0 transition-opacity duration-75 group-hover/info:visible group-hover/info:opacity-100 group-focus-within/info:visible group-focus-within/info:opacity-100">
-                                Aceita usuário, CPF (com ou sem máscara) ou e-mail. Você também pode digitar 1, 2 ou 3 para alternar entre Admin, Veterinário e Funcionário.
-                            </span>
-                        </div>
-                        <div id="login-sugestoes" class="hidden mt-2 space-y-1.5"></div>
-                    </div>
-
-                    <div id="password-group">
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1.5">Senha</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-clinical-muted">
-                                <i data-lucide="lock" class="w-4 h-4"></i>
-                            </span>
-                            <input type="password" id="login-password" placeholder="••••••••" required class="input-clinical w-full rounded-xl pl-10 pr-3.5 py-2.5 text-sm">
-                        </div>
-                        <p class="text-[11px] text-clinical-muted mt-1.5" id="login-hint">Senha padrão dos perfis de demonstração: <code class="font-semibold text-teal-clinical">Veterin@ria</code></p>
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                        <button type="submit" class="btn-primary flex-1 font-bold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 text-sm">
-                            <span>Acessar o Painel</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </form>
-
-                <div class="text-center pt-1">
-                    <button id="btn-esqueci-senha" type="button" onclick="abrirModalRecuperarSenha()"
-                        class="text-xs text-clinical-muted hover:text-teal-clinical transition-colors font-semibold">
-                        Esqueci a senha?
-                    </button>
-                </div>
+            <div class="text-center">
+                <button id="btn-esqueci-senha" type="button" onclick="abrirModalRecuperarSenha()"
+                    class="text-xs text-clinical-secondary hover:text-brand-primary transition-colors font-semibold">
+                    Esqueci a senha?
+                </button>
             </div>
         </div>
     </div>
@@ -250,45 +206,45 @@
         </div>
     </div>
 
-    <!-- ===================== APLICAÇÃO PRINCIPAL ===================== -->
-    <div id="app-container" class="flex-1 flex flex-col min-h-screen">
+    <!-- ===================== APLICAÇÃO PRINCIPAL (OCULTA ATÉ AUTENTICAR) ===================== -->
+    <div id="app-container" class="hidden flex-1 flex-col min-h-screen">
 
-        <!-- Banner Discreto de Modo Demonstração -->
+        <!-- Faixa Discreta de Modo Demonstração -->
         <div id="aviso-modo-demo" class="aviso-demo no-print" role="status">
             <div class="flex items-center gap-2">
-                <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
-                <span><strong>Modo Demonstração (dados locais)</strong> — alterações ficam salvas no navegador (<strong>nada é salvo</strong> em servidor externo).</span>
+                <i data-lucide="database" class="w-3.5 h-3.5 shrink-0"></i>
+                <span><strong>Modo Demonstração</strong> — dados locais no navegador (<strong>nada é salvo</strong> em servidor externo).</span>
             </div>
             <button id="btn-resetar-demo" type="button" onclick="resetarDadosDemo()"
                 class="btn-secondary px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>Resetar dados demo</span>
+                <span>Resetar dados</span>
             </button>
         </div>
 
         <div class="flex-1 flex min-h-0 relative">
             <!-- Backdrop Mobile da Sidebar -->
-            <div id="sidebar-backdrop" onclick="fecharSidebarMobile()" class="hidden fixed inset-0 z-40 modal-backdrop lg:hidden"></div>
+            <div id="sidebar-backdrop" onclick="fecharSidebarMobile()" class="hidden fixed inset-0 z-30 modal-backdrop lg:hidden"></div>
 
-            <!-- Sidebar Responsiva -->
-            <aside id="app-sidebar" class="no-print surface-sidebar fixed inset-y-0 left-0 z-50 w-64 transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col transition-transform duration-200 flex flex-col shrink-0">
-                <div class="px-5 py-4 border-b border-clinical flex items-center justify-between">
+            <!-- Sidebar Responsiva (sempre oculta quando #app-container está hidden) -->
+            <aside id="app-sidebar" class="no-print surface-sidebar fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col transition-transform duration-200 flex flex-col shrink-0">
+                <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shadow-sm">
+                        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center">
                             <i data-lucide="paw-print" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h1 class="font-extrabold text-base text-clinical-primary leading-none tracking-tight">DayVet-Gestão</h1>
-                            <span class="text-[11px] font-medium text-clinical-muted">SaaS Veterinário</span>
+                            <h1 class="font-extrabold text-base text-white leading-none tracking-tight">DayVet-Gestão</h1>
+                            <span class="text-[11px] font-medium sidebar-muted-text">Clínica & Agropecuária</span>
                         </div>
                     </div>
-                    <button type="button" onclick="fecharSidebarMobile()" class="lg:hidden btn-secondary p-1.5 rounded-lg" aria-label="Fechar menu">
+                    <button type="button" onclick="fecharSidebarMobile()" class="lg:hidden p-1.5 rounded-lg text-white/80 hover:bg-white/10" aria-label="Fechar menu">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
 
                 <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto custom-scrollbar" aria-label="Navegação principal">
-                    <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-clinical-muted">Módulos</p>
+                    <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider sidebar-muted-text">Módulos</p>
                     <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn sidebar-link sidebar-link-active w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 text-left">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
                         <span>Dashboard & KPIs</span>
@@ -315,13 +271,13 @@
                     </button>
                 </nav>
 
-                <div class="p-4 border-t border-clinical space-y-2">
-                    <div class="surface-muted rounded-xl p-3 space-y-1">
-                        <p class="text-[11px] font-bold text-clinical-primary flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <div class="p-4 border-t border-white/10">
+                    <div class="sidebar-box rounded-xl p-3 space-y-1">
+                        <p class="text-[11px] font-bold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
                             Operação Clínica
                         </p>
-                        <p class="text-[11px] text-clinical-muted leading-snug">Fluxo com RBAC estrito e regras validadas.</p>
+                        <p class="text-[11px] sidebar-muted-text leading-snug">Fluxo com RBAC estrito e persistência local.</p>
                     </div>
                 </div>
             </aside>
@@ -329,35 +285,36 @@
             <!-- Coluna Principal -->
             <div class="flex-1 flex flex-col min-w-0">
                 <!-- Header Enxuto -->
-                <header class="no-print surface-header sticky top-0 z-30 px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+                <header class="no-print surface-header sticky top-0 z-20 px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <button id="btn-menu-mobile" type="button" onclick="alternarSidebarMobile()"
                             class="lg:hidden btn-secondary p-2 rounded-xl" aria-label="Abrir menu">
                             <i data-lucide="menu" class="w-4 h-4"></i>
                         </button>
                         <div class="min-w-0">
-                            <h2 id="page-title" class="font-extrabold text-sm sm:text-base text-clinical-primary truncate">Painel de Gestão</h2>
+                            <h2 id="page-title" class="font-extrabold text-sm sm:text-base text-clinical-primary truncate leading-tight">Dashboard & KPIs</h2>
+                            <p id="header-data-hoje" class="text-[11px] text-clinical-secondary capitalize truncate"></p>
                         </div>
 
                         <!-- Indicador de Restrição Horária (Admin) -->
                         <div id="horario-restricao-control" class="hidden sm:flex items-center gap-2 surface-muted px-3 py-1.5 rounded-xl">
                             <span class="relative flex h-2 w-2">
-                                <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-emerald-500"></span>
-                                <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+                                <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 bg-emerald-600"></span>
+                                <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-700"></span>
                             </span>
-                            <span class="text-[11px] font-semibold text-clinical-muted hidden xl:inline">Horário:</span>
-                            <select id="config-horario" onchange="alterarRestricaoHoraria()" aria-label="Restrição horária" class="bg-transparent text-xs font-bold text-teal-clinical focus:outline-none cursor-pointer">
+                            <span class="text-[11px] font-semibold text-clinical-secondary hidden xl:inline">Horário:</span>
+                            <select id="config-horario" onchange="alterarRestricaoHoraria()" aria-label="Restrição horária" class="bg-transparent text-xs font-bold text-brand-primary focus:outline-none cursor-pointer">
                                 <option value="comercial">Comercial (08h-18h)</option>
                                 <option value="livre">Livre (24 horas)</option>
                             </select>
-                            <button onclick="abrirModalHorarioFuncionamento()" class="text-clinical-muted hover:text-teal-clinical ml-0.5" title="Alterar Horário de Funcionamento">
+                            <button onclick="abrirModalHorarioFuncionamento()" class="text-clinical-secondary hover:text-brand-primary ml-0.5" title="Alterar Horário de Funcionamento">
                                 <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Ação Principal + Perfil + Tema + Sair -->
-                    <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- CTA Principal + Perfil + Tema + Sair -->
+                    <div class="flex items-center gap-2 sm:gap-2.5">
                         <button id="btn-header-novo-agendamento" type="button" onclick="abrirModalAgendamento()"
                             class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -366,12 +323,12 @@
                         </button>
 
                         <div class="surface-muted flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl">
-                            <div class="w-7 h-7 rounded-full bg-[#0F766E] text-white flex items-center justify-center font-bold text-[11px] shrink-0" id="user-avatar">
+                            <div class="w-7 h-7 rounded-full bg-[#1B5E42] text-white flex items-center justify-center font-bold text-[11px] shrink-0" id="user-avatar">
                                 RD
                             </div>
                             <div class="text-left hidden md:block">
                                 <div id="header-user-name" class="text-xs font-bold text-clinical-primary leading-tight">Raphael Dias</div>
-                                <div id="header-user-role" class="text-[10px] text-clinical-muted font-medium leading-tight">Profissão: Administrador</div>
+                                <div id="header-user-role" class="text-[10px] text-clinical-secondary font-medium leading-tight">Profissão: Administrador</div>
                             </div>
                             <span id="current-user-role-label" class="badge-consulta text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Admin</span>
                         </div>
@@ -379,7 +336,7 @@
                         <button onclick="alternarTema()" id="btn-tema" class="btn-secondary p-2 rounded-xl" title="Alternar tema" aria-label="Alternar tema">
                             <i data-lucide="moon" class="w-4 h-4"></i>
                         </button>
-                        <button onclick="handleLogout()" class="btn-secondary p-2 rounded-xl hover:text-rose-600" title="Sair do Sistema" aria-label="Sair do Sistema">
+                        <button onclick="handleLogout()" class="btn-secondary p-2 rounded-xl hover:text-brand-danger" title="Sair do Sistema" aria-label="Sair do Sistema">
                             <i data-lucide="log-out" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -396,11 +353,11 @@
                                     <h3 id="dash-titulo" class="text-xl font-extrabold text-clinical-primary tracking-tight">Resumo Financeiro e Operacional</h3>
                                     <span class="badge-consulta text-[11px] font-bold px-2.5 py-0.5 rounded-full">Atualizado</span>
                                 </div>
-                                <p id="dash-subtitulo" class="text-xs text-clinical-muted leading-relaxed">Atendimentos e valores usam o período selecionado. Valores são agrupados pela data agendada, não pela data de conclusão nem por pagamentos. Pets e tutores: totais gerais (tutores ativos).</p>
+                                <p id="dash-subtitulo" class="text-xs text-clinical-secondary leading-relaxed">Atendimentos e valores usam o período selecionado. Valores são agrupados pela data agendada, não pela data de conclusão nem por pagamentos. Pets e tutores: totais gerais (tutores ativos).</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 sm:justify-end shrink-0">
                                 <button id="btn-gerar-relatorios-dashboard" onclick="abrirModalGerarRelatorios()" class="btn-secondary px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-2">
-                                    <i data-lucide="file-text" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="file-text" class="w-4 h-4 text-brand-primary"></i>
                                     <span>Gerar Relatórios</span>
                                 </button>
                                 <select id="periodo-faturamento" onchange="atualizarPeriodoFaturamento()" class="input-clinical text-xs font-semibold px-3.5 py-2 rounded-xl">
@@ -419,39 +376,39 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div id="card-faturamento" class="surface-card p-5 rounded-2xl space-y-2.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-muted">Valor confirmado/concluído</span>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-secondary">Valor confirmado/concluído</span>
                                     <span class="w-8 h-8 rounded-xl badge-consulta flex items-center justify-center">
                                         <i data-lucide="dollar-sign" class="w-4 h-4"></i>
                                     </span>
                                 </div>
                                 <div id="kpi-faturamento" class="text-2xl font-extrabold text-clinical-primary tabular-nums">R$ 0,00</div>
-                                <span id="kpi-faturamento-nota" class="text-xs text-teal-clinical font-semibold block">
+                                <span id="kpi-faturamento-nota" class="text-xs text-brand-primary font-semibold block">
                                     Nenhum atendimento no período
                                 </span>
                             </div>
 
                             <div id="card-agendamentos" class="surface-card p-5 rounded-2xl space-y-2.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-muted">Agendamentos</span>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-secondary">Agendamentos</span>
                                     <span class="w-8 h-8 rounded-xl badge-vacina flex items-center justify-center">
                                         <i data-lucide="calendar" class="w-4 h-4"></i>
                                     </span>
                                 </div>
                                 <div id="kpi-agendamentos-count" class="text-2xl font-extrabold text-clinical-primary tabular-nums">0 Atendimentos</div>
-                                <span id="kpi-agendamentos-nota" class="text-xs text-clinical-muted font-semibold block tabular-nums">
+                                <span id="kpi-agendamentos-nota" class="text-xs text-clinical-secondary font-semibold block tabular-nums">
                                     0% confirmados/concluídos no período
                                 </span>
                             </div>
 
                             <div id="card-pacientes" class="surface-card p-5 rounded-2xl space-y-2.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-muted">Cadastros (total geral)</span>
-                                    <span class="w-8 h-8 rounded-xl badge-exame flex items-center justify-center">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-clinical-secondary">Cadastros (total geral)</span>
+                                    <span class="w-8 h-8 rounded-xl badge-banho flex items-center justify-center">
                                         <i data-lucide="paw-print" class="w-4 h-4"></i>
                                     </span>
                                 </div>
                                 <div id="kpi-pacientes-count" class="text-2xl font-extrabold text-clinical-primary tabular-nums">0 Pets</div>
-                                <span id="kpi-tutores-count" class="text-xs text-clinical-muted font-semibold block tabular-nums">
+                                <span id="kpi-tutores-count" class="text-xs text-clinical-secondary font-semibold block tabular-nums">
                                     0 Tutores ativos
                                 </span>
                             </div>
@@ -462,7 +419,7 @@
                             <div class="surface-card p-6 rounded-2xl space-y-4">
                                 <div class="flex items-center justify-between gap-2">
                                     <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                        <i data-lucide="trending-up" class="w-4 h-4 text-teal-clinical"></i>
+                                        <i data-lucide="trending-up" class="w-4 h-4 text-brand-primary"></i>
                                         <span>Valor de atendimentos confirmados/concluídos (R$)</span>
                                     </h4>
                                 </div>
@@ -476,7 +433,7 @@
                         <div id="bloco-vet" class="hidden space-y-6">
                             <div class="surface-card p-6 rounded-2xl space-y-3">
                                 <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                    <i data-lucide="stethoscope" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="stethoscope" class="w-4 h-4 text-brand-primary"></i>
                                     <span>Próxima Consulta</span>
                                 </h4>
                                 <div id="prox-consulta-conteudo" class="space-y-1"></div>
@@ -484,7 +441,7 @@
                             <div class="surface-card p-6 rounded-2xl space-y-4">
                                 <div class="flex items-center justify-between">
                                     <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-600"></i>
+                                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-brand-earth"></i>
                                         <span>Consultas × Vacinações de Hoje</span>
                                     </h4>
                                 </div>
@@ -500,11 +457,11 @@
                         <div class="surface-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Controle de Agendamentos & Consultas</h3>
-                                <p id="agenda-subtitle" class="text-xs text-clinical-muted mt-1">Solicitação, agendamento, reagendamento, cancelamento e registro de valores.</p>
+                                <p id="agenda-subtitle" class="text-xs text-clinical-secondary mt-1">Solicitação, agendamento, reagendamento, cancelamento e registro de valores.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <button id="btn-solicitar-vacinacao" onclick="abrirModalSolicitarAgendamento('Vacinação')" class="btn-secondary px-3.5 py-2 font-bold text-xs rounded-xl flex items-center gap-1.5">
-                                    <i data-lucide="syringe" class="w-4 h-4 text-sky-600"></i>
+                                    <i data-lucide="syringe" class="w-4 h-4 text-brand-earth"></i>
                                     <span>Agendar Vacinação</span>
                                 </button>
                                 <button id="btn-agendar-consulta" onclick="abrirModalAgendamento()" class="btn-primary px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-2">
@@ -523,13 +480,13 @@
                                 <button id="filter-concluido" onclick="filtrarAgendamentos('concluido')" class="filter-btn pill-filter px-3.5 py-1.5 rounded-xl text-xs font-semibold">Concluídos</button>
                                 <button id="filter-cancelado" onclick="filtrarAgendamentos('cancelado')" class="filter-btn pill-filter px-3.5 py-1.5 rounded-xl text-xs font-semibold">Cancelados</button>
                             </div>
-                            <span id="agendamento-counter" class="text-xs text-clinical-muted font-semibold tabular-nums">Exibindo 0 compromissos</span>
+                            <span id="agendamento-counter" class="text-xs text-clinical-secondary font-semibold tabular-nums">Exibindo 0 compromissos</span>
                         </div>
 
                         <!-- Tabela: Ativos -->
                         <div class="space-y-3">
                             <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2 px-1">
-                                <i data-lucide="calendar-check" class="w-4 h-4 text-teal-clinical"></i>
+                                <i data-lucide="calendar-check" class="w-4 h-4 text-brand-primary"></i>
                                 <span>Ativos</span>
                             </h4>
                             <div class="surface-card rounded-2xl overflow-hidden">
@@ -555,14 +512,14 @@
                         <div class="space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                                 <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                    <i data-lucide="history" class="w-4 h-4 text-clinical-muted"></i>
+                                    <i data-lucide="history" class="w-4 h-4 text-clinical-secondary"></i>
                                     <span>Histórico — concluídos e expirados</span>
                                 </h4>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <select id="pesquisa-mes-sel" title="Escolher mês" aria-label="Filtrar histórico por mês" onchange="pesquisarMesExpirados()" class="input-clinical text-xs font-semibold px-3 py-1.5 rounded-xl"></select>
                                     <select id="pesquisa-ano-sel" title="Escolher ano" aria-label="Filtrar histórico por ano" onchange="pesquisarMesExpirados()" class="input-clinical text-xs font-semibold px-3 py-1.5 rounded-xl tabular-nums"></select>
                                     <button id="btn-limpar-pesquisa-mes" onclick="limparPesquisaMesExpirados()" class="hidden btn-secondary px-3 py-1.5 text-xs font-bold rounded-xl">Limpar</button>
-                                    <span id="expirados-counter" class="text-xs text-clinical-muted font-semibold tabular-nums">Exibindo 0 no histórico</span>
+                                    <span id="expirados-counter" class="text-xs text-clinical-secondary font-semibold tabular-nums">Exibindo 0 no histórico</span>
                                 </div>
                             </div>
                             <div class="surface-card rounded-2xl overflow-hidden">
@@ -593,15 +550,15 @@
                         <div class="surface-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Tutores & Pets Cadastrados</h3>
-                                <p class="text-xs text-clinical-muted mt-1">Gerenciamento completo de clientes, contatos e perfil comportamental dos animais.</p>
+                                <p class="text-xs text-clinical-secondary mt-1">Gerenciamento de clientes, contatos e perfil comportamental dos animais.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <button id="btn-mostrar-arquivados" onclick="alternarTutoresArquivados()" class="btn-secondary px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-2" title="Exibir ou ocultar tutores arquivados">
-                                    <i data-lucide="archive" class="w-4 h-4 text-clinical-muted"></i>
+                                    <i data-lucide="archive" class="w-4 h-4 text-clinical-secondary"></i>
                                     <span>Mostrar arquivados</span>
                                 </button>
                                 <button id="btn-novo-tutor" onclick="abrirModalTutor()" class="btn-secondary px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-2">
-                                    <i data-lucide="user-plus" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="user-plus" class="w-4 h-4 text-brand-primary"></i>
                                     <span>Novo Tutor</span>
                                 </button>
                                 <button id="btn-novo-pet" onclick="abrirModalPet()" class="btn-primary px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2">
@@ -618,14 +575,14 @@
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                                 <div>
                                     <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                        <i data-lucide="tags" class="w-4 h-4 text-teal-clinical"></i>
+                                        <i data-lucide="tags" class="w-4 h-4 text-brand-primary"></i>
                                         <span>Tipos de Raça por Espécie</span>
                                         <span id="tipos-raca-count-card" class="badge-consulta text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums">0 raças</span>
                                     </h4>
-                                    <p class="text-xs text-clinical-muted mt-1">Catálogo usado nas listas de raça do cadastro de pets.</p>
+                                    <p class="text-xs text-clinical-secondary mt-1">Catálogo usado nas listas de raça do cadastro de pets.</p>
                                 </div>
                                 <button id="btn-gerenciar-tipos-raca" onclick="abrirModalTiposRaca()" class="btn-secondary px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 shrink-0">
-                                    <i data-lucide="settings-2" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="settings-2" class="w-4 h-4 text-brand-primary"></i>
                                     <span>Gerenciar tipos de raça</span>
                                 </button>
                             </div>
@@ -637,7 +594,7 @@
                         <div class="surface-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Atendimento Clínico & Documentos Médicos</h3>
-                                <p class="text-xs text-clinical-muted mt-1">Gestão de prescrições, registros de imunização e anexos do paciente.</p>
+                                <p class="text-xs text-clinical-secondary mt-1">Gestão de prescrições, registros de imunização e anexos do paciente.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button onclick="prepararNovoDocumentoClinico('receita')" class="btn-incluir-doc-clinico btn-primary px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5">
@@ -645,7 +602,7 @@
                                     <span>Incluir Receita</span>
                                 </button>
                                 <button onclick="document.getElementById('input-upload-anexo').click()" class="btn-incluir-doc-clinico btn-secondary px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5" title="Anexar exames e documentos (PDF, JPG, PNG)">
-                                    <i data-lucide="paperclip" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="paperclip" class="w-4 h-4 text-brand-earth"></i>
                                     <span>Anexar Documento</span>
                                 </button>
                                 <input type="file" id="input-upload-anexo" class="hidden" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="lidarUploadAnexos(event)">
@@ -657,13 +614,13 @@
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                                 <div>
                                     <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                        <i data-lucide="syringe" class="w-4 h-4 text-sky-600"></i>
+                                        <i data-lucide="syringe" class="w-4 h-4 text-brand-earth"></i>
                                         <span>Tipos de Vacina</span>
                                         <span id="tipos-vacina-count-card" class="badge-vacina text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums">0 tipos</span>
                                     </h4>
                                 </div>
                                 <button id="btn-gerenciar-tipos-vacina-func" onclick="abrirModalTiposVacina()" class="btn-secondary px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-2 shrink-0">
-                                    <i data-lucide="settings-2" class="w-4 h-4 text-sky-600"></i>
+                                    <i data-lucide="settings-2" class="w-4 h-4 text-brand-earth"></i>
                                     <span>Gerenciar tipos de vacina</span>
                                 </button>
                             </div>
@@ -672,12 +629,12 @@
                         <!-- Anexos Clínicos -->
                         <div id="anexos-card" class="surface-card p-6 rounded-2xl space-y-3">
                             <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                <i data-lucide="folder-open" class="w-4 h-4 text-teal-clinical"></i>
+                                <i data-lucide="folder-open" class="w-4 h-4 text-brand-primary"></i>
                                 <span>Documentos Anexados</span>
                                 <span id="anexos-count" class="badge-consulta text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums">0 arquivos</span>
                             </h4>
                             <div id="lista-anexos" class="space-y-2">
-                                <p class="text-xs text-clinical-muted italic">Nenhum documento anexado.</p>
+                                <p class="text-xs text-clinical-secondary italic">Nenhum documento anexado.</p>
                             </div>
                         </div>
 
@@ -691,27 +648,27 @@
                             <!-- Formulário Clínico -->
                             <div id="clinica-form-coluna" class="lg:col-span-1 surface-card p-6 rounded-2xl space-y-4">
                                 <h4 id="clinica-form-title" class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                    <i data-lucide="file-plus" class="w-4 h-4 text-teal-clinical"></i>
+                                    <i data-lucide="file-plus" class="w-4 h-4 text-brand-primary"></i>
                                     <span>Novo Documento Clínico</span>
                                 </h4>
 
                                 <form onsubmit="salvarRegistroClinico(event)" class="space-y-3">
                                     <input type="hidden" id="clinica-edit-id" value="">
                                     <div>
-                                        <label class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Tutor (por CPF)</label>
+                                        <label class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Tutor (por CPF)</label>
                                         <select id="clinica-tutor-select" onchange="filtrarPetsClinicaPorTutor()" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                                             <option value="">Carregando tutores...</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Selecione o Paciente</label>
+                                        <label class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Selecione o Paciente</label>
                                         <select id="clinica-pet-select" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                                             <option value="">Selecione o tutor primeiro...</option>
                                         </select>
                                     </div>
 
                                     <div>
-                                        <label class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Tipo de Documento</label>
+                                        <label class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Tipo de Documento</label>
                                         <select id="clinica-tipo" onchange="atualizarLabelDocumento()" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                                             <option value="receita">Receita Médica</option>
                                             <option value="vacina">Registro de Imunização</option>
@@ -719,17 +676,17 @@
                                     </div>
 
                                     <div id="clinica-vacina-bloco" class="hidden">
-                                        <label class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Tipo de vacinação</label>
+                                        <label class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Tipo de vacinação</label>
                                         <select id="clinica-vacina-tipo" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                                     </div>
 
                                     <div>
-                                        <label class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Data</label>
+                                        <label class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Data</label>
                                         <input type="date" id="clinica-data" value="2026-05-18" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                                     </div>
 
                                     <div>
-                                        <label id="clinica-detalhe-label" class="block text-[11px] font-bold text-clinical-muted uppercase mb-1">Detalhamento / Prescrição</label>
+                                        <label id="clinica-detalhe-label" class="block text-[11px] font-bold text-clinical-secondary uppercase mb-1">Detalhamento / Prescrição</label>
                                         <textarea id="clinica-detalhe" rows="4" placeholder="Descreva diagnósticos, posologias ou observações clínicas..." required class="input-clinical w-full text-xs rounded-xl p-2.5"></textarea>
                                     </div>
 
@@ -747,10 +704,10 @@
                             <div id="clinica-timeline-coluna" class="lg:col-span-2 surface-card p-6 rounded-2xl space-y-4">
                                 <div class="flex items-center justify-between">
                                     <h4 class="font-bold text-clinical-primary text-sm flex items-center gap-2">
-                                        <i data-lucide="history" class="w-4 h-4 text-teal-clinical"></i>
+                                        <i data-lucide="history" class="w-4 h-4 text-brand-primary"></i>
                                         <span>Receitas e Registros Emitidos</span>
                                     </h4>
-                                    <span id="prontuario-count" class="text-xs text-clinical-muted font-bold tabular-nums">0 registros</span>
+                                    <span id="prontuario-count" class="text-xs text-clinical-secondary font-bold tabular-nums">0 registros</span>
                                 </div>
 
                                 <div id="clinica-timeline" class="space-y-3 max-h-[500px] overflow-y-auto custom-scrollbar pr-1"></div>
@@ -763,7 +720,7 @@
                         <div class="surface-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Central de Relatórios</h3>
-                                <p class="text-xs text-clinical-muted mt-1">Análises consolidadas de serviços, tutores e desempenho por período.</p>
+                                <p class="text-xs text-clinical-secondary mt-1">Análises consolidadas de serviços, tutores e desempenho por período.</p>
                             </div>
                             <button onclick="abrirModalGerarRelatorios()" class="btn-primary px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-2">
                                 <i data-lucide="printer" class="w-4 h-4"></i>
@@ -787,16 +744,16 @@
                         <div id="rel-conteudo-servicos" class="relatorio-conteudo space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Serviços Distintos</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Serviços Distintos</p>
                                     <h4 id="rel-serv-distintos" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">0</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Total de Atendimentos</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Total de Atendimentos</p>
                                     <h4 id="rel-serv-total-atend" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">0</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Valor não cancelado</p>
-                                    <h4 id="rel-serv-receita-total" class="text-2xl font-extrabold text-teal-clinical mt-1 tabular-nums">R$ 0,00</h4>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Valor não cancelado</p>
+                                    <h4 id="rel-serv-receita-total" class="text-2xl font-extrabold text-brand-primary mt-1 tabular-nums">R$ 0,00</h4>
                                 </div>
                             </div>
                             <div class="surface-card rounded-2xl overflow-hidden">
@@ -821,16 +778,16 @@
                         <div id="rel-conteudo-tutor" class="relatorio-conteudo space-y-4 hidden">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Tutores Ativos</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Tutores Ativos</p>
                                     <h4 id="rel-tutor-ativos" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">0</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Média por agendamento</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Média por agendamento</p>
                                     <h4 id="rel-tutor-ticket-medio" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">R$ 0,00</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Valor não cancelado</p>
-                                    <h4 id="rel-tutor-receita-total" class="text-2xl font-extrabold text-teal-clinical mt-1 tabular-nums">R$ 0,00</h4>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Valor não cancelado</p>
+                                    <h4 id="rel-tutor-receita-total" class="text-2xl font-extrabold text-brand-primary mt-1 tabular-nums">R$ 0,00</h4>
                                 </div>
                             </div>
                             <div class="surface-card rounded-2xl overflow-hidden">
@@ -855,11 +812,11 @@
                         <div id="rel-conteudo-periodo" class="relatorio-conteudo space-y-4 hidden">
                             <div class="surface-card p-5 rounded-2xl flex flex-col sm:flex-row sm:items-end gap-3">
                                 <div class="flex-1">
-                                    <label class="text-[11px] font-bold text-clinical-muted uppercase">Data Inicial</label>
+                                    <label class="text-[11px] font-bold text-clinical-secondary uppercase">Data Inicial</label>
                                     <input type="date" id="rel-periodo-inicio" class="input-clinical w-full mt-1 rounded-xl px-3 py-2 text-xs tabular-nums">
                                 </div>
                                 <div class="flex-1">
-                                    <label class="text-[11px] font-bold text-clinical-muted uppercase">Data Final</label>
+                                    <label class="text-[11px] font-bold text-clinical-secondary uppercase">Data Final</label>
                                     <input type="date" id="rel-periodo-fim" class="input-clinical w-full mt-1 rounded-xl px-3 py-2 text-xs tabular-nums">
                                 </div>
                                 <button onclick="renderizarRelatorioPeriodo()" class="btn-primary px-5 py-2 font-bold text-xs rounded-xl flex items-center gap-2 justify-center">
@@ -873,15 +830,15 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Agendamentos no Período</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Agendamentos no Período</p>
                                     <h4 id="rel-periodo-qtde" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">0</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Valor não cancelado</p>
-                                    <h4 id="rel-periodo-receita" class="text-2xl font-extrabold text-teal-clinical mt-1 tabular-nums">R$ 0,00</h4>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Valor não cancelado</p>
+                                    <h4 id="rel-periodo-receita" class="text-2xl font-extrabold text-brand-primary mt-1 tabular-nums">R$ 0,00</h4>
                                 </div>
                                 <div class="surface-card p-5 rounded-2xl">
-                                    <p class="text-[11px] text-clinical-muted font-bold uppercase">Média por agendamento</p>
+                                    <p class="text-[11px] text-clinical-secondary font-bold uppercase">Média por agendamento</p>
                                     <h4 id="rel-periodo-ticket" class="text-2xl font-extrabold text-clinical-primary mt-1 tabular-nums">R$ 0,00</h4>
                                 </div>
                             </div>
@@ -910,7 +867,7 @@
                         <div class="surface-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-xl font-extrabold text-clinical-primary tracking-tight">Gerenciamento de Contas e Permissões</h3>
-                                <p class="text-xs text-clinical-muted mt-1">Controle de usuários, perfis RBAC e status de acesso.</p>
+                                <p class="text-xs text-clinical-secondary mt-1">Controle de usuários, perfis RBAC e status de acesso.</p>
                             </div>
                             <button onclick="abrirModalUsuario()" class="btn-primary px-4 py-2.5 font-bold text-xs rounded-xl flex items-center gap-2">
                                 <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -947,17 +904,17 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Editar Cadastro do Pet</h4>
-                <button onclick="fecharModalEditarPet()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalEditarPet()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarEdicaoPet(event)" class="space-y-3">
                 <input type="hidden" id="edit-pet-id" value="">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome do Pet</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Nome do Pet</label>
                         <input type="text" id="edit-pet-nome" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Espécie</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Espécie</label>
                         <select id="edit-pet-especie" onchange="popularRacasPet('edit-')" class="input-clinical w-full text-xs rounded-xl p-2.5">
                             <option value="Canino">Canino</option>
                             <option value="Felino">Felino</option>
@@ -971,11 +928,11 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Raça</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Raça</label>
                         <select id="edit-pet-raca" required class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Sexo</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Sexo</label>
                         <select id="edit-pet-sexo" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                             <option value="">Selecione...</option>
                             <option value="Macho">Macho</option>
@@ -984,15 +941,15 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Peso (kg) — opcional</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Peso (kg) — opcional</label>
                     <input type="number" id="edit-pet-peso" min="0" step="0.01" placeholder="Ex: 12.5" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Comportamento</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Comportamento</label>
                     <input type="text" id="edit-pet-comportamento" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Alergias / Restrições</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Alergias / Restrições</label>
                     <input type="text" id="edit-pet-alergias" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -1008,29 +965,29 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Registrar Novo Tutor</h4>
-                <button onclick="fecharModalTutor()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalTutor()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarTutor(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome Completo</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Nome Completo</label>
                     <input type="text" id="tutor-nome" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">CPF</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">CPF</label>
                         <input type="text" id="tutor-cpf" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Telefone</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Telefone</label>
                         <input type="text" id="tutor-tel" required maxlength="15" placeholder="(11) 99999-9999" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">E-mail</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">E-mail</label>
                     <input type="email" id="tutor-email" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Endereço</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Endereço</label>
                     <input type="text" id="tutor-endereco" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -1046,30 +1003,30 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Editar Cadastro do Tutor</h4>
-                <button onclick="fecharModalEditarTutor()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalEditarTutor()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarEdicaoTutor(event)" class="space-y-3">
                 <input type="hidden" id="edit-tutor-id" value="">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome Completo</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Nome Completo</label>
                     <input type="text" id="edit-tutor-nome" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">CPF</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">CPF</label>
                         <input type="text" id="edit-tutor-cpf" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Telefone</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Telefone</label>
                         <input type="text" id="edit-tutor-tel" required maxlength="15" placeholder="(11) 99999-9999" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">E-mail</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">E-mail</label>
                     <input type="email" id="edit-tutor-email" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Endereço</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Endereço</label>
                     <input type="text" id="edit-tutor-endereco" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -1085,20 +1042,20 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Cadastrar Novo Pet</h4>
-                <button onclick="fecharModalPet()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalPet()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarPet(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Tutor Responsável</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Tutor Responsável</label>
                     <select id="pet-tutor-select" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome do Pet</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Nome do Pet</label>
                         <input type="text" id="pet-nome" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Espécie</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Espécie</label>
                         <select id="pet-especie" onchange="popularRacasPet('')" class="input-clinical w-full text-xs rounded-xl p-2.5">
                             <option value="Canino">Canino</option>
                             <option value="Felino">Felino</option>
@@ -1112,11 +1069,11 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Raça</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Raça</label>
                         <select id="pet-raca" required class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Sexo</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Sexo</label>
                         <select id="pet-sexo" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                             <option value="">Selecione...</option>
                             <option value="Macho">Macho</option>
@@ -1125,15 +1082,15 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Peso (kg) — opcional</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Peso (kg) — opcional</label>
                     <input type="number" id="pet-peso" min="0" step="0.01" placeholder="Ex: 12.5" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Comportamento</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Comportamento</label>
                     <input type="text" id="pet-comportamento" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Alergias / Restrições</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Alergias / Restrições</label>
                     <input type="text" id="pet-alergias" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -1149,43 +1106,43 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 id="modal-agendamento-titulo" class="font-extrabold text-clinical-primary text-base">Agendar Consulta</h4>
-                <button onclick="fecharModalAgendamento()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalAgendamento()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarAgendamento(event)" class="space-y-3">
                 <input type="hidden" id="edit-agend-id" value="">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Tutor</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Tutor</label>
                         <select id="agend-tutor-select" onchange="popularPetsDoTutor()" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Pet</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Pet</label>
                         <select id="agend-pet-select" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Serviço</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Serviço</label>
                     <input type="text" id="agend-tipo" required placeholder="Ex: Consulta Veterinária, Vacinação, Banho & Tosa..." oninput="atualizarVisibilidadeVacinaAg()" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div id="agend-vacina-bloco" class="hidden">
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Tipo de vacinação</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Tipo de vacinação</label>
                     <select id="agend-vacina-tipo" onchange="atualizarVisibilidadeVacinaAg()" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     <div id="agend-vacina-novo-bloco" class="hidden mt-2">
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Novo tipo (opcional — adiciona ao catálogo)</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Novo tipo (opcional — adiciona ao catálogo)</label>
                         <input type="text" id="agend-vacina-novo-nome" placeholder="Ex: V10 importada — vazio mantém 'Outro'" class="input-clinical w-full text-xs rounded-xl p-2.5">
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Data</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Data</label>
                         <input type="date" id="agend-data" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Hora</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Hora</label>
                         <input type="time" id="agend-hora" required min="07:00" max="19:00" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Valor (R$)</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Valor (R$)</label>
                         <input type="number" step="0.01" id="agend-valor" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
@@ -1202,12 +1159,12 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Registrar / Alterar Valor</h4>
-                <button onclick="fecharModalRegistrarValor()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalRegistrarValor()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarRegistroValor(event)" class="space-y-4">
                 <input type="hidden" id="valor-agend-id" value="">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Valor do Serviço / Consulta (R$)</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Valor do Serviço / Consulta (R$)</label>
                     <input type="number" step="0.01" id="valor-agend-input" required class="input-clinical w-full text-sm rounded-xl p-3 tabular-nums">
                 </div>
                 <div class="flex justify-end gap-2">
@@ -1223,12 +1180,12 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Editar Permissões de Login</h4>
-                <button onclick="fecharModalEditarPermissao()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalEditarPermissao()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarPermissaoUsuario(event)" class="space-y-4">
                 <input type="hidden" id="permissao-user-id" value="">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Selecione o Cargo / Papel</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Selecione o Cargo / Papel</label>
                     <select id="permissao-user-role" class="input-clinical w-full text-xs rounded-xl p-3">
                         <option value="admin">Admin (Acesso Total)</option>
                         <option value="veterinario">Veterinário (Clínico & Receitas)</option>
@@ -1248,21 +1205,21 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Alterar Horário de Funcionamento</h4>
-                <button onclick="fecharModalHorarioFuncionamento()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalHorarioFuncionamento()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarHorarioFuncionamento(event)" class="space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Abertura</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Abertura</label>
                         <input type="time" id="horario-abertura" value="08:00" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Fechamento</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Fechamento</label>
                         <input type="time" id="horario-fechamento" value="18:00" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Funcionamento nos Fins de Semana</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Funcionamento nos Fins de Semana</label>
                     <select id="horario-fds" class="input-clinical w-full text-xs rounded-xl p-2.5">
                         <option value="sabado">Sábados (08h às 12h)</option>
                         <option value="direto">Plantão 24h Finais de Semana</option>
@@ -1282,11 +1239,11 @@
         <div class="surface-modal w-full max-w-lg p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Gerar Relatórios Gerenciais</h4>
-                <button onclick="fecharModalGerarRelatorios()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalGerarRelatorios()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Tipo de Relatório</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Tipo de Relatório</label>
                     <select id="relatorio-tipo" class="input-clinical w-full text-xs rounded-xl p-2.5">
                         <option value="financeiro">Relatório Financeiro Completo</option>
                         <option value="agendamentos">Relatório de Agendamentos & Consultas</option>
@@ -1295,11 +1252,11 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Data Inicial</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Data Inicial</label>
                         <input type="date" id="relatorio-inicio" value="2026-05-01" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Data Final</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Data Final</label>
                         <input type="date" id="relatorio-fim" value="2026-05-31" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
@@ -1318,23 +1275,23 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 class="font-extrabold text-clinical-primary text-base">Criar Novo Usuário</h4>
-                <button onclick="fecharModalUsuario()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalUsuario()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="salvarNovoUsuario(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome Completo</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Nome Completo</label>
                     <input type="text" id="user-new-nome" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">CPF (Identificador)</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">CPF (Identificador)</label>
                     <input type="text" id="user-new-cpf" placeholder="000.000.000-00" required class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">E-mail</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">E-mail</label>
                     <input type="email" id="user-new-email" placeholder="usuario@dominio.com" required class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Cargo / Papel</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Cargo / Papel</label>
                     <select id="user-new-role" onchange="atualizarCamposCrmvUsuario()" class="input-clinical w-full text-xs rounded-xl p-2.5">
                         <option value="admin">Administrador</option>
                         <option value="veterinario">Veterinário</option>
@@ -1343,11 +1300,11 @@
                 </div>
                 <div id="campos-crmv-usuario" class="hidden space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">CRMV</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">CRMV</label>
                         <input type="text" id="user-new-crm" placeholder="CRMV-SP 00000" class="input-clinical w-full text-xs rounded-xl p-2.5">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Validade do CRMV</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Validade do CRMV</label>
                         <input type="date" id="user-new-crm-validade" class="input-clinical w-full text-xs rounded-xl p-2.5 tabular-nums">
                     </div>
                 </div>
@@ -1364,18 +1321,18 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 id="modal-tipos-vacina-titulo" class="font-extrabold text-clinical-primary text-base">Gerenciar Tipos de Vacina</h4>
-                <button onclick="fecharModalTiposVacina()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalTiposVacina()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <p class="text-xs text-clinical-muted">Visão restrita: admin e veterinário criam, editam e excluem.</p>
+            <p class="text-xs text-clinical-secondary">Visão restrita: admin e veterinário criam, editam e excluem.</p>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-clinical-muted uppercase">Tipos cadastrados</span>
-                <span id="tipos-vacina-count" class="text-xs text-clinical-muted font-bold tabular-nums">0 tipos</span>
+                <span class="text-xs font-bold text-clinical-secondary uppercase">Tipos cadastrados</span>
+                <span id="tipos-vacina-count" class="text-xs text-clinical-secondary font-bold tabular-nums">0 tipos</span>
             </div>
             <div id="lista-tipos-vacina" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1"></div>
             <form onsubmit="salvarTipoVacina(event)" class="space-y-3">
                 <input type="hidden" id="edit-tipo-vacina-idx" value="">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome do tipo</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Nome do tipo</label>
                     <input type="text" id="input-tipo-vacina-nome" required placeholder="Ex: Antirrábica" class="input-clinical w-full text-xs rounded-xl p-2.5">
                 </div>
                 <div class="flex justify-end gap-2">
@@ -1392,26 +1349,26 @@
         <div class="surface-modal w-full max-w-md p-6 rounded-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-clinical pb-3">
                 <h4 id="modal-tipos-raca-titulo" class="font-extrabold text-clinical-primary text-base">Gerenciar Tipos de Raça</h4>
-                <button onclick="fecharModalTiposRaca()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalTiposRaca()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div>
-                <label class="block text-xs font-bold text-clinical-secondary mb-1">Espécie</label>
+                <label class="block text-xs font-bold text-clinical-primary mb-1">Espécie</label>
                 <select id="filtro-tipo-raca-especie" onchange="filtrarTiposRaca()" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
             </div>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-clinical-muted uppercase">Raças cadastradas</span>
-                <span id="tipos-raca-count" class="text-xs text-clinical-muted font-bold tabular-nums">0 raças</span>
+                <span class="text-xs font-bold text-clinical-secondary uppercase">Raças cadastradas</span>
+                <span id="tipos-raca-count" class="text-xs text-clinical-secondary font-bold tabular-nums">0 raças</span>
             </div>
             <div id="lista-tipos-raca" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1"></div>
             <form onsubmit="salvarTipoRaca(event)" class="space-y-3">
                 <input type="hidden" id="edit-tipo-raca-idx" value="">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Espécie</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Espécie</label>
                         <select id="select-tipo-raca-especie" class="input-clinical w-full text-xs rounded-xl p-2.5"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Nome da raça</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Nome da raça</label>
                         <input type="text" id="input-tipo-raca-nome" required placeholder="Ex: Poodle" class="input-clinical w-full text-xs rounded-xl p-2.5">
                     </div>
                 </div>
@@ -1429,8 +1386,8 @@
         <div id="doc-print-card" class="bg-white text-slate-900 w-full max-w-2xl p-8 rounded-2xl shadow-2xl space-y-6 print-card border border-slate-200">
             <div class="flex items-center justify-between border-b pb-4 border-slate-200">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-black">
-                        🐾
+                    <div class="w-10 h-10 rounded-xl bg-[#1B5E42] text-white flex items-center justify-center font-black">
+                        <i data-lucide="paw-print" class="w-5 h-5"></i>
                     </div>
                     <div>
                         <h3 class="font-extrabold text-lg text-slate-900">CLÍNICA VETERINÁRIA DAYVET-GESTÃO</h3>
@@ -1473,14 +1430,14 @@
         <div class="surface-modal rounded-2xl w-full max-w-md p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <h4 class="font-extrabold text-clinical-primary text-base">Recuperar Senha</h4>
-                <button onclick="fecharModalRecuperarSenha()" class="text-clinical-muted hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="fecharModalRecuperarSenha()" class="text-clinical-secondary hover:text-clinical-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
             <!-- Etapa 1: Informar CPF ou e-mail -->
             <div id="recuperar-etapa-1">
-                <p class="text-xs text-clinical-muted mb-4">Informe seu usuário, CPF ou e-mail. No modo demonstração, a redefinição é simulada localmente; em produção, envia link via Auth.</p>
+                <p class="text-xs text-clinical-secondary mb-4">Informe seu usuário, CPF ou e-mail. No modo demonstração, a redefinição é simulada localmente; em produção, envia link via Auth.</p>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">CPF, e-mail ou usuário</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">CPF, e-mail ou usuário</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-clinical-muted">
                             <i data-lucide="user" class="w-4 h-4"></i>
@@ -1492,10 +1449,10 @@
 
             <!-- Etapa 2: Definir nova senha -->
             <div id="recuperar-etapa-2" class="hidden">
-                <p class="text-xs text-clinical-muted mb-4">Identidade verificada! Defina sua nova senha.</p>
+                <p class="text-xs text-clinical-secondary mb-4">Identidade verificada! Defina sua nova senha.</p>
                 <div class="space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Nova Senha</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Nova Senha</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-clinical-muted">
                                 <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1504,7 +1461,7 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-clinical-secondary mb-1">Confirmar Senha</label>
+                        <label class="block text-xs font-bold text-clinical-primary mb-1">Confirmar Senha</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-clinical-muted">
                                 <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1513,11 +1470,11 @@
                         </div>
                     </div>
                     <div class="surface-muted rounded-xl p-3 space-y-1">
-                        <p class="text-[10px] font-bold text-clinical-muted uppercase mb-1">Regras de senha:</p>
-                        <p class="text-[10px] text-clinical-muted" id="regra-tamanho"><span class="inline-block w-3 mr-1">&#9675;</span> Mínimo de 8 caracteres</p>
-                        <p class="text-[10px] text-clinical-muted" id="regra-simbolo"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 caractere especial (!@#$%...)</p>
-                        <p class="text-[10px] text-clinical-muted" id="regra-letras"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 letra maiúscula</p>
-                        <p class="text-[10px] text-clinical-muted" id="regra-numeros"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 número</p>
+                        <p class="text-[10px] font-bold text-clinical-secondary uppercase mb-1">Regras de senha:</p>
+                        <p class="text-[10px] text-clinical-secondary" id="regra-tamanho"><span class="inline-block w-3 mr-1">&#9675;</span> Mínimo de 8 caracteres</p>
+                        <p class="text-[10px] text-clinical-secondary" id="regra-simbolo"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 caractere especial (!@#$%...)</p>
+                        <p class="text-[10px] text-clinical-secondary" id="regra-letras"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 letra maiúscula</p>
+                        <p class="text-[10px] text-clinical-secondary" id="regra-numeros"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 número</p>
                     </div>
                 </div>
             </div>
@@ -1543,10 +1500,10 @@
                 </div>
                 <h4 class="font-extrabold text-clinical-primary text-base">Alteração Obrigatória de Senha</h4>
             </div>
-            <p class="text-xs text-clinical-muted">Você deve definir uma nova senha para acessar o sistema.</p>
+            <p class="text-xs text-clinical-secondary">Você deve definir uma nova senha para acessar o sistema.</p>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Nova Senha</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Nova Senha</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-clinical-muted">
                             <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1555,7 +1512,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-clinical-secondary mb-1">Confirmar Senha</label>
+                    <label class="block text-xs font-bold text-clinical-primary mb-1">Confirmar Senha</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-clinical-muted">
                             <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1564,11 +1521,11 @@
                     </div>
                 </div>
                 <div class="surface-muted rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold text-clinical-muted uppercase mb-1">Regras de senha:</p>
-                    <p class="text-[10px] text-clinical-muted" id="forcar-regra-tamanho"><span class="inline-block w-3 mr-1">&#9675;</span> Mínimo de 8 caracteres</p>
-                    <p class="text-[10px] text-clinical-muted" id="forcar-regra-simbolo"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 caractere especial (!@#$%...)</p>
-                    <p class="text-[10px] text-clinical-muted" id="forcar-regra-letras"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 letra maiúscula</p>
-                    <p class="text-[10px] text-clinical-muted" id="forcar-regra-numeros"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 número</p>
+                    <p class="text-[10px] font-bold text-clinical-secondary uppercase mb-1">Regras de senha:</p>
+                    <p class="text-[10px] text-clinical-secondary" id="forcar-regra-tamanho"><span class="inline-block w-3 mr-1">&#9675;</span> Mínimo de 8 caracteres</p>
+                    <p class="text-[10px] text-clinical-secondary" id="forcar-regra-simbolo"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 caractere especial (!@#$%...)</p>
+                    <p class="text-[10px] text-clinical-secondary" id="forcar-regra-letras"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 letra maiúscula</p>
+                    <p class="text-[10px] text-clinical-secondary" id="forcar-regra-numeros"><span class="inline-block w-3 mr-1">&#9675;</span> Pelo menos 1 número</p>
                 </div>
             </div>
             <div class="flex justify-end gap-3 pt-2">

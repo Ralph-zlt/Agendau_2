@@ -25,7 +25,7 @@ check("sugestão de perfil apenas preenche o acesso",
     /preencherAcessoTeste\(role\)/.test(sugestao) && !/handleAuthSubmit/.test(sugestao));
 check("formulário mantém envio explícito no botão de acesso",
     /<form id="auth-form" onsubmit="handleAuthSubmit\(event\)"/.test(html)
-    && /<button type="submit"[^>]*>[\s\S]*?Acessar o Painel/.test(html));
+    && /<button type="submit"[^>]*>[\s\S]*?(?:Entrar|Acessar o Painel)/.test(html));
 check("logout limpa os campos para evitar credenciais antigas no formulário",
     /getElementById\('login-cpf'\)\.value = ''/.test(logout)
     && /getElementById\('login-password'\)\.value = ''/.test(logout));
