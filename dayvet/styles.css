@@ -1,66 +1,437 @@
 /* ============================================
-   DAYVET-GESTÃO — FOLHA DE ESTILOS
+   DAYVET-GESTÃO — DESIGN SYSTEM CLÍNICO SAAS
    ============================================ */
 
-/* Fonte principal do projeto */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
-/* ===== 1. RESET E BASE ===== */
+/* ===== 1. TOKENS DE TEMA (LIGHT MODE PADRÃO) ===== */
+:root,
+:root[data-theme='light'] {
+    color-scheme: light;
+
+    --bg-canvas: #F6F9F9;
+    --bg-surface: #FFFFFF;
+    --bg-muted: #F1F5F9;
+    --bg-hover: #F8FAFC;
+    --bg-login-backdrop: #EEF5F4;
+    --bg-backdrop: rgba(15, 23, 42, 0.42);
+    --bg-backdrop-strong: rgba(15, 23, 42, 0.56);
+
+    --border-subtle: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --primary: #0F766E;
+    --primary-hover: #115E59;
+    --primary-tint: #F0FDFA;
+    --primary-border: #99F6E4;
+    --primary-text: #0F766E;
+
+    --text-primary: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #64748B;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
+    --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.14);
+
+    /* Badges semânticas (categoria e status) */
+    --badge-teal-bg: #F0FDFA;
+    --badge-teal-text: #0F766E;
+    --badge-teal-border: #99F6E4;
+
+    --badge-sky-bg: #F0F9FF;
+    --badge-sky-text: #0369A1;
+    --badge-sky-border: #BAE6FD;
+
+    --badge-amber-bg: #FFFBEB;
+    --badge-amber-text: #B45309;
+    --badge-amber-border: #FDE68A;
+
+    --badge-violet-bg: #F5F3FF;
+    --badge-violet-text: #6D28D9;
+    --badge-violet-border: #DDD6FE;
+
+    --badge-rose-bg: #FFF1F2;
+    --badge-rose-text: #BE123C;
+    --badge-rose-border: #FECDD3;
+
+    --scroll-track: #EEF2F6;
+    --scroll-thumb: #CBD5E1;
+}
+
+/* ===== 2. DARK MODE SECUNDÁRIO (SLATE SÓBRIO) ===== */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg-canvas: #0F172A;
+    --bg-surface: #1E293B;
+    --bg-muted: #162032;
+    --bg-hover: #273549;
+    --bg-login-backdrop: #0F172A;
+    --bg-backdrop: rgba(2, 6, 23, 0.72);
+    --bg-backdrop-strong: rgba(2, 6, 23, 0.84);
+
+    --border-subtle: #334155;
+    --border-strong: #475569;
+
+    --primary: #14B8A6;
+    --primary-hover: #0D9488;
+    --primary-tint: rgba(20, 184, 166, 0.14);
+    --primary-border: rgba(20, 184, 166, 0.35);
+    --primary-text: #2DD4BF;
+
+    --text-primary: #F8FAFC;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25), 0 8px 20px rgba(0, 0, 0, 0.18);
+    --shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.55);
+
+    --badge-teal-bg: rgba(20, 184, 166, 0.14);
+    --badge-teal-text: #5EEAD4;
+    --badge-teal-border: rgba(20, 184, 166, 0.32);
+
+    --badge-sky-bg: rgba(56, 189, 248, 0.14);
+    --badge-sky-text: #7DD3FC;
+    --badge-sky-border: rgba(56, 189, 248, 0.32);
+
+    --badge-amber-bg: rgba(245, 158, 11, 0.14);
+    --badge-amber-text: #FCD34D;
+    --badge-amber-border: rgba(245, 158, 11, 0.32);
+
+    --badge-violet-bg: rgba(167, 139, 250, 0.15);
+    --badge-violet-text: #C4B5FD;
+    --badge-violet-border: rgba(167, 139, 250, 0.34);
+
+    --badge-rose-bg: rgba(244, 63, 94, 0.15);
+    --badge-rose-text: #FDA4AF;
+    --badge-rose-border: rgba(244, 63, 94, 0.34);
+
+    --scroll-track: #0F172A;
+    --scroll-thumb: #334155;
+}
+
+/* ===== 3. BASE & TIPOGRAFIA ===== */
 body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    background-color: #03001e;
-    color: #f1f5f9;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     min-height: 100vh;
 }
 
-/* ===== 2. SCROLLBAR PERSONALIZADA ===== */
+h1, h2, h3, h4, h5 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ===== 4. SCROLLBAR SUTIL ===== */
 .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: #0a0029;
+    background: var(--scroll-track);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #8B00FF;
-    border-radius: 4px;
+    background: var(--scroll-thumb);
+    border-radius: 999px;
 }
 
-/* ===== 3. EFEITOS NEON ===== */
-/* --- Neon Borders (uso geral no app) --- */
-.neon-border-blue  { box-shadow: 0 0 15px rgba(0, 102, 255, 0.35); }
-.neon-border-pink  { box-shadow: 0 0 15px rgba(255, 0, 127, 0.35); }
-.neon-border-lime  { box-shadow: 0 0 15px rgba(204, 255, 0, 0.35); }
-
-/* --- Neon Text (uso geral no app) --- */
-.neon-text-lime { text-shadow: 0 0 8px rgba(204, 255, 0, 0.6); }
-.neon-text-pink { text-shadow: 0 0 8px rgba(255, 0, 127, 0.6); }
-
-/* --- Neon Intensificado (tela de login) --- */
-.neon-border-blue-login {
-    box-shadow:
-        0 0 10px rgba(0, 102, 255, 0.4),
-        0 0 5px  rgba(0, 102, 255, 0.2);
-}
-.neon-text-lime-login {
-    text-shadow:
-        0 0 10px rgba(204, 255, 0, 0.7),
-        0 0 5px  rgba(204, 255, 0, 0.3);
-}
-.neon-text-pink-login {
-    text-shadow:
-        0 0 10px rgba(255, 0, 127, 0.7),
-        0 0 5px  rgba(255, 0, 127, 0.3);
+/* ===== 5. SUPERFÍCIES, BORDAS E INPUTS CLÍNICOS ===== */
+.surface-canvas {
+    background-color: var(--bg-canvas);
 }
 
-/* ===== 4. GLASS PANEL ===== */
-.glass-panel {
-    background: rgba(10, 0, 41, 0.7);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+.surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    color: var(--text-primary);
 }
 
-/* ===== 5. REGRAS DE IMPRESSÃO ===== */
+.surface-muted {
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.surface-header {
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.surface-sidebar {
+    background-color: var(--bg-surface);
+    border-right: 1px solid var(--border-subtle);
+}
+
+.surface-modal {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-modal);
+    color: var(--text-primary);
+}
+
+.modal-backdrop {
+    background-color: var(--bg-backdrop);
+    backdrop-filter: blur(4px);
+}
+
+.modal-backdrop-strong {
+    background-color: var(--bg-backdrop-strong);
+    backdrop-filter: blur(6px);
+}
+
+.border-clinical {
+    border-color: var(--border-subtle);
+}
+
+.text-clinical-primary {
+    color: var(--text-primary);
+}
+
+.text-clinical-secondary {
+    color: var(--text-secondary);
+}
+
+.text-clinical-muted {
+    color: var(--text-muted);
+}
+
+.text-teal-clinical {
+    color: var(--primary-text);
+}
+
+.input-clinical {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-clinical::placeholder {
+    color: var(--text-muted);
+}
+
+.input-clinical:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-tint);
+}
+
+.input-clinical option {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+/* ===== 6. BOTÕES & NAVEGAÇÃO ===== */
+.btn-primary {
+    background-color: #0F766E;
+    color: #FFFFFF;
+    border: 1px solid #0F766E;
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary:hover {
+    background-color: #115E59;
+    border-color: #115E59;
+}
+
+.btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
+.btn-danger-soft {
+    background-color: var(--badge-rose-bg);
+    color: var(--badge-rose-text);
+    border: 1px solid var(--badge-rose-border);
+}
+
+.sidebar-link {
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-link:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.sidebar-link-active {
+    background-color: var(--primary-tint);
+    color: var(--primary-text);
+    border-color: var(--primary-border);
+    font-weight: 700;
+}
+
+.pill-filter {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    transition: all 0.15s ease;
+}
+
+.pill-filter:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.pill-filter-active {
+    background-color: #0F766E;
+    color: #FFFFFF;
+    border-color: #0F766E;
+}
+
+.table-head-clinical {
+    background-color: var(--bg-muted);
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.table-row-clinical {
+    border-bottom: 1px solid var(--border-subtle);
+    transition: background-color 0.12s ease;
+}
+
+.table-row-clinical:hover {
+    background-color: var(--bg-hover);
+}
+
+/* ===== 7. BADGES DE CATEGORIA & STATUS ===== */
+.badge-consulta,
+.badge-status-confirmado {
+    background-color: var(--badge-teal-bg);
+    color: var(--badge-teal-text);
+    border: 1px solid var(--badge-teal-border);
+}
+
+.badge-vacina,
+.badge-status-concluido {
+    background-color: var(--badge-sky-bg);
+    color: var(--badge-sky-text);
+    border: 1px solid var(--badge-sky-border);
+}
+
+.badge-banho,
+.badge-status-pendente {
+    background-color: var(--badge-amber-bg);
+    color: var(--badge-amber-text);
+    border: 1px solid var(--badge-amber-border);
+}
+
+.badge-exame {
+    background-color: var(--badge-violet-bg);
+    color: var(--badge-violet-text);
+    border: 1px solid var(--badge-violet-border);
+}
+
+.badge-alerta,
+.badge-status-cancelado {
+    background-color: var(--badge-rose-bg);
+    color: var(--badge-rose-text);
+    border: 1px solid var(--badge-rose-border);
+}
+
+/* ===== 8. LOGIN SCREEN & TOOLTIP ===== */
+#login-screen {
+    background-color: var(--bg-login-backdrop);
+}
+
+.perfil-demo-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.perfil-demo-card:hover {
+    border-color: var(--primary);
+    background-color: var(--primary-tint);
+    box-shadow: var(--shadow-sm);
+}
+
+.tooltip-info-login {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-modal);
+    transform: translateY(4px);
+}
+
+.group\/info:hover .tooltip-info-login,
+.group\/info:focus-within .tooltip-info-login,
+.tooltip-info-login.tooltip-visivel,
+#btn-info-login[aria-expanded="true"] + .tooltip-info-login {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0);
+}
+
+/* ===== 9. AVISO DE MODO DEMONSTRAÇÃO ===== */
+.aviso-demo {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+:root[data-theme='light'] .aviso-demo {
+    background: #F0FDFA;
+    color: #115E59;
+    border-color: #99F6E4;
+}
+
+:root[data-theme='dark'] .aviso-demo {
+    background: rgba(20, 184, 166, 0.12);
+    color: #99F6E4;
+    border-color: rgba(20, 184, 166, 0.30);
+}
+
+#aviso-modo-demo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+    border-bottom: 1px solid;
+}
+
+/* ===== 10. IMPRESSÃO E PREVIEW CLÍNICO ===== */
+@media screen {
+    :root[data-theme='dark'] #doc-print-card {
+        background-color: #1E293B !important;
+        color: #F8FAFC !important;
+        border: 1px solid #334155 !important;
+    }
+    :root[data-theme='dark'] #doc-print-card .text-slate-900 { color: #F8FAFC !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-800 { color: #E2E8F0 !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-700 { color: #CBD5E1 !important; }
+    :root[data-theme='dark'] #doc-print-card .text-slate-500 { color: #94A3B8 !important; }
+    :root[data-theme='dark'] #doc-print-card .bg-slate-100,
+    :root[data-theme='dark'] #doc-print-card .bg-slate-50 {
+        background-color: #0F172A !important;
+        border-color: #334155 !important;
+    }
+    :root[data-theme='dark'] #doc-print-card .border-slate-200 { border-color: #334155 !important; }
+}
+
 @media print {
     .no-print { display: none !important; }
     .print-only { display: block !important; }
@@ -71,482 +442,4 @@ body {
         color: black !important;
         background: white !important;
     }
-}
-
-/* ================================================================
-   SISTEMA DE TEMAS  (dark = padrão · light = claro)
-   -----------------------------------------------------------------
-   ★ MÉTODO PADRÃO COM VARIÁVEIS CSS ★
-   Para trocar as cores de um tema, EDITE APENAS os valores das
-   variáveis --... dentro do bloco :root[data-theme='...'] do tema.
-   As regras que vêm depois só APLICAM as variáveis às classes
-   utilitárias do Tailwind — não precisa mexer nelas.
-   ================================================================ */
-
-/* ===== 6. TEMA ESCURO (padrão) — paleta em variáveis ===== */
-:root[data-theme='dark'] {
-    color-scheme: dark;
-
-    /* Textos acinzentados: clarear para legibilidade sobre fundos escuros.
-       Obs.: não mexe em slate-800/900/950 (usados sobre chips claros, ex. logotipo lime). */
-    --escuro-texto-300: #dbe5f0;
-    --escuro-texto-400: #c3cddc;
-    --escuro-texto-500: #aab6c8;
-    --escuro-texto-600: #a5b2c5;
-    --escuro-texto-700: #c9d5e4;
-
-    /* Acentuados em fundo escuro: manter vivos */
-    --escuro-rosa:   #ff7796;
-    --escuro-ambar-300: #ffd48a;
-    --escuro-ambar-400: #ffc04d;
-}
-
-:root[data-theme='dark'] .text-slate-300 { color: var(--escuro-texto-300) !important; }
-:root[data-theme='dark'] .text-slate-400 { color: var(--escuro-texto-400) !important; }
-:root[data-theme='dark'] .text-slate-500 { color: var(--escuro-texto-500) !important; }
-:root[data-theme='dark'] .text-slate-600 { color: var(--escuro-texto-600) !important; }
-:root[data-theme='dark'] .text-slate-700 { color: var(--escuro-texto-700) !important; }
-
-:root[data-theme='dark'] .text-rose-400 { color: var(--escuro-rosa); }
-:root[data-theme='dark'] .text-amber-300 { color: var(--escuro-ambar-300); }
-:root[data-theme='dark'] .text-amber-400 { color: var(--escuro-ambar-400); }
-
-/* ===== 7. TEMA CLARO — paleta em variáveis =====
-   ★ EDITE AQUI as cores do modo claro ★
-   Cada grupo tem um comentário em português; basta trocar o valor
-   de uma variável que a mudança se espalha por todo o sistema. */
-:root[data-theme='light'] {
-    color-scheme: light;
-
-    /* --- FUNDOS (superfícies) --- */
-    /* Paleta aplicada: #F8FAFC (página), #FFFFFF (card), #D9E6F2 (nav/inputs), #DFEBED (suave) */
-    --pagina: #F8FAFC;               /* fundo geral do app (body) */
-    --card: #ffffff;                 /* cards e superfícies principais */
-    --nav-fundo: #D9E6F2;            /* header/navegação (sólido) */
-    --nav-fundo-90: rgba(217,230,242,0.95); /* header/navegação translúcido */
-    --branco: #ffffff;
-    --branco-suave: rgba(255,255,255,0.88); /* painéis translúcidos */
-    --branco-muito-suave: rgba(255,255,255,0.65);
-    --branco-forte: rgba(255,255,255,0.95);
-    --elemento: #DFEBED;             /* elementos internos (badges, chips) */
-    --elemento-hover: #c8dde8;       /* hover de elementos */
-    --apontador-hover: #f1f7fb;      /* hover de cards/menus */
-    --linha-hover: rgba(17,24,39,0.04); /* hover de linha em tabelas */
-    --suave-1: #F1F5F9;              /* painel muito suave */
-    --suave-2: #DFEBED;              /* painel suave alternativo */
-
-    /* --- TEXTOS (do mais escuro ao mais claro) --- */
-    /* Paleta: #111827 (títulos), #1E293B (subtítulos), #497285 (corpo/labels) */
-    --texto-primario: #111827;       /* títulos/fortes */
-    --texto-secundario: #1E293B;     /* subtítulos */
-    --texto-corpo: #2B4450;          /* corpo de texto */
-    --texto-suave: #497285;          /* textos suaves (labels, hints) */
-    --texto-fraco: #5f7887;          /* textos discretos (AA ≥4.5 sobre branco — refinado 2026-09-25) */
-    --texto-600: #3d6070;
-    --texto-700: #2B4450;
-    --texto-800: #1E293B;
-    --texto-900: #111827;            /* textos bem escuros (inputs) */
-    --texto-base: #1E293B;           /* cor padrão do body */
-
-    /* --- BORDAS E DIVISORES --- */
-    /* Paleta: #DFEBED (borda principal), #D9E6F2 (borda suave) */
-    --borda: #DFEBED;                /* borda principal */
-    --borda-suave: #D9E6F2;          /* borda secundária */
-    --borda-50: rgba(223,235,237,0.7);
-    --borda-60: rgba(223,235,237,0.8);
-    --borda-clara: #e8f0f3;          /* borda bem clara (selects, toasts) */
-    --borda-divisora: #e2ecef;       /* divisores de linha (border-b) */
-
-    /* --- MARCA (cores do sistema)
-           Paleta: #2F80ED (azul primário), #10B981 (verde/confirmado),
-                   #F97316 (laranja/pendente), #FDE047 (amarelo/aviso)
-           OBS.: mantenha os <texto> escuros o bastante p/ contraste AA sobre branco. --- */
-    --lime-texto: #0d7a5f;           --lime-cheio: #10B981;
-    --lime-hover-texto: #0a6650;     --lime-hover-borda: #059669;
-    --lime-10: rgba(16,185,129,0.12);
-    --lime-20: rgba(16,185,129,0.2);
-    --lime-borda-20: rgba(16,185,129,0.25);
-    --lime-borda-40: rgba(16,185,129,0.4);
-    --lime-borda-50: rgba(16,185,129,0.5);
-
-    --pink-texto: #be185d;           --pink-hover-texto: #9d0f52;
-    --pink-hover-borda: #db2777;     --pink-10: rgba(190,24,93,0.10);
-
-    --azul-texto: #1a5fb4;           --azul-cheio: #2F80ED;
-    --azul-10: rgba(47,128,237,0.10);
-    --azul-20: rgba(47,128,237,0.16);
-    --azul-borda-30: rgba(47,128,237,0.32);
-
-    --roxo-texto: #6d28d9;           --roxo-cheio: #7c3aed;
-    --roxo-20: rgba(124,58,237,0.14);
-    --roxo-30: rgba(124,58,237,0.18);
-    --roxo-borda-20: rgba(109,40,217,0.22);
-    --roxo-selecao: rgba(124,58,237,0.2);
-
-    --amarelo-texto: #92560a;        --amarelo-hover-texto: #7a4508;
-    --amarelo-10: rgba(253,224,71,0.25);
-    --amarelo-borda-20: rgba(253,224,71,0.4);
-
-    /* --- STATUS (cancelado / pendente / aviso) --- */
-    /* Paleta: #F97316 (laranja/pendente), #F78536 (variante) */
-    --rosa-texto: #e11d48;           --rosa-cheio: #f43f5e;
-    --rosa-suave-10: rgba(225,29,72,0.10);
-    --rosa-suave-12: rgba(225,29,72,0.12);
-    --rosa-borda-30: rgba(225,29,72,0.30);
-    --rosa-borda-35: rgba(225,29,72,0.35);
-
-    --ambar-texto: #c2410c;
-    --ambar-suave: rgba(249,115,22,0.12);
-    --ambar-borda: rgba(249,115,22,0.35);
-
-    /* --- SOMBRAS, ANÉIS E VIDRO --- */
-    --sombra-azul: 0 10px 30px rgba(47,128,237,0.16);
-    --sombra-lime: 0 8px 24px rgba(16,185,129,0.14);
-    --sombra-2xl: 0 18px 44px rgba(17,24,39,0.08);
-    --sombra-xl: 0 10px 30px rgba(17,24,39,0.06);
-    --sombra-lg: 0 6px 18px rgba(17,24,39,0.05);
-    --sombra-md: 0 4px 12px rgba(17,24,39,0.04);
-    --sombra-toast: 0 8px 24px rgba(17,24,39,0.10);
-    --anel-azul: rgba(47,128,237,0.25);
-    --backdrop-modal: rgba(17,24,39,0.45);
-    --backdrop-modal-forte: rgba(17,24,39,0.55);
-    --vidro-fundo: rgba(255,255,255,0.80);
-    --vidro-borda: rgba(17,24,39,0.08);
-
-    /* --- BRILHOS (sem neon no modo claro — minimalista) --- */
-    --neon-azul: rgba(47,128,237,0.10);
-    --neon-pink: rgba(219,39,119,0.10);
-    --neon-lime: rgba(16,185,129,0.12);
-
-    /* --- SCROLLBAR --- */
-    --trilha: #D9E6F2;
-    --polegar: #8ecae6;
-
-    /* --- TELA DE LOGIN: mantém o neon escuro (padrão de mercado).
-           Edite aqui se quiser mudar as cores do login no modo claro. --- */
-    --login-fundo: rgba(3,0,30,0.92);
-    --login-fundo-cheio: #03001e;
-    --login-via: #0a0029;
-    --login-roxo-to: #8b00ff;
-    --login-superficie: #170a3a;
-    --login-input-fundo: #0d0526;
-    --login-texto-primario: #f1f5f9;
-    --login-texto-secundario: #e5ecf5;
-    --login-texto-corpo: #c4cedd;
-    --login-texto-suave: #94a3b8;
-    --login-texto-fraco: #7b86a0;
-    --login-texto-950: #0f172a;
-    --login-borda: #2b3a5c;
-    --login-lime: #ccff00;
-    --login-pink: #ff007f;
-    --login-azul: #66a3ff;
-    --login-borda-azul: rgba(0,102,255,0.35);
-    --login-borda-roxo: rgba(139,0,255,0.25);
-}
-
-/* --- APLICAÇÃO DAS VARIÁVEIS (modo claro) --- */
-
-/* Superfícies */
-:root[data-theme='light'] body { background-color: var(--pagina); color: var(--texto-base); }
-
-:root[data-theme='light'] .bg-slate-950 { background-color: var(--nav-fundo) !important; }
-:root[data-theme='light'] .bg-slate-950\/60 { background-color: var(--branco-suave) !important; }
-:root[data-theme='light'] .bg-slate-950\/80 { background-color: var(--branco-forte) !important; }
-
-:root[data-theme='light'] .bg-slate-900 { background-color: var(--card) !important; }
-:root[data-theme='light'] .bg-slate-900\/60 { background-color: var(--branco-muito-suave) !important; }
-:root[data-theme='light'] .bg-slate-900\/80 { background-color: var(--branco-suave) !important; }
-:root[data-theme='light'] .bg-slate-900\/90 { background-color: var(--branco-forte) !important; }
-
-:root[data-theme='light'] .bg-slate-800 { background-color: var(--elemento) !important; }
-:root[data-theme='light'] .bg-slate-700 { background-color: var(--elemento-hover) !important; }
-:root[data-theme='light'] .bg-slate-100 { background-color: var(--suave-1) !important; }
-:root[data-theme='light'] .bg-slate-200 { background-color: var(--suave-2) !important; }
-:root[data-theme='light'] .bg-slate-50 { background-color: var(--pagina) !important; }
-:root[data-theme='light'] .bg-white { background-color: var(--branco) !important; }
-
-:root[data-theme='light'] .hover\:bg-slate-900:hover { background-color: var(--apontador-hover) !important; }
-:root[data-theme='light'] .hover\:bg-slate-800:hover { background-color: var(--elemento) !important; }
-:root[data-theme='light'] .hover\:bg-slate-850:hover { background-color: var(--elemento) !important; }
-:root[data-theme='light'] .hover\:bg-slate-700:hover { background-color: var(--elemento-hover) !important; }
-:root[data-theme='light'] tr.hover\:bg-slate-900\/60:hover { background-color: var(--linha-hover) !important; }
-
-/* Textos */
-:root[data-theme='light'] .text-white { color: var(--texto-primario) !important; }
-:root[data-theme='light'] .text-slate-50 { color: var(--texto-primario) !important; }
-:root[data-theme='light'] .text-slate-100 { color: var(--texto-primario) !important; }
-:root[data-theme='light'] .text-slate-200 { color: var(--texto-secundario) !important; }
-:root[data-theme='light'] .text-slate-300 { color: var(--texto-corpo) !important; }
-:root[data-theme='light'] .text-slate-400 { color: var(--texto-suave) !important; }
-:root[data-theme='light'] .text-slate-500 { color: var(--texto-fraco) !important; }
-:root[data-theme='light'] .text-slate-600 { color: var(--texto-600) !important; }
-:root[data-theme='light'] .text-slate-700 { color: var(--texto-700) !important; }
-:root[data-theme='light'] .text-slate-800 { color: var(--texto-800) !important; }
-:root[data-theme='light'] .text-slate-900 { color: var(--texto-900) !important; }
-:root[data-theme='light'] .text-slate-950 { color: var(--texto-primario) !important; }
-
-/* Bordas e divisores */
-:root[data-theme='light'] .border-slate-700 { border-color: var(--borda) !important; }
-:root[data-theme='light'] .border-slate-800 { border-color: var(--borda-suave) !important; }
-:root[data-theme='light'] .border-slate-800\/50 { border-color: var(--borda-50) !important; }
-:root[data-theme='light'] .border-slate-800\/60 { border-color: var(--borda-60) !important; }
-:root[data-theme='light'] .border-slate-850 { border-color: var(--borda) !important; }
-:root[data-theme='light'] .border-slate-200 { border-color: var(--borda-clara) !important; }
-:root[data-theme='light'] .divide-slate-850 > :not([hidden]) ~ :not([hidden]) { border-color: var(--borda) !important; }
-:root[data-theme='light'] .border-b { border-color: var(--borda-divisora) !important; }
-
-/* Fundos de status */
-:root[data-theme='light'] .bg-red-950\/40 { background-color: var(--rosa-suave-10) !important; }
-:root[data-theme='light'] .border-rose-800\/40 { border-color: var(--rosa-borda-30) !important; }
-:root[data-theme='light'] .bg-rose-500\/10 { background-color: var(--rosa-suave-12) !important; }
-:root[data-theme='light'] .border-rose-500\/40 { border-color: var(--rosa-borda-35) !important; }
-:root[data-theme='light'] .bg-rose-500 { background-color: var(--rosa-cheio) !important; }
-:root[data-theme='light'] .text-rose-400 { color: var(--rosa-texto) !important; }
-
-:root[data-theme='light'] .bg-amber-500\/10 { background-color: var(--ambar-suave) !important; }
-:root[data-theme='light'] .border-amber-500\/30 { border-color: var(--ambar-borda) !important; }
-:root[data-theme='light'] .text-amber-200 { color: var(--ambar-texto) !important; }
-:root[data-theme='light'] .text-amber-400 { color: var(--ambar-texto) !important; }
-
-/* Cores de marca: textos */
-:root[data-theme='light'] .text-brand-lime { color: var(--lime-texto) !important; }
-:root[data-theme='light'] .text-brand-pink { color: var(--pink-texto) !important; }
-:root[data-theme='light'] .text-brand-blue { color: var(--azul-texto) !important; }
-:root[data-theme='light'] .text-brand-purple { color: var(--roxo-texto) !important; }
-:root[data-theme='light'] .text-brand-yellow { color: var(--amarelo-texto) !important; }
-
-:root[data-theme='light'] .bg-brand-lime { background-color: var(--lime-cheio) !important; }
-:root[data-theme='light'] .bg-brand-blue { background-color: var(--azul-cheio) !important; }
-:root[data-theme='light'] .bg-brand-purple { background-color: var(--roxo-cheio) !important; }
-:root[data-theme='light'] .bg-brand-dark { background-color: var(--nav-fundo) !important; }
-:root[data-theme='light'] .bg-brand-dark\/90 { background-color: var(--nav-fundo-90) !important; }
-:root[data-theme='light'] .bg-brand-card { background-color: var(--card) !important; }
-
-/* Marca: variantes com transparência */
-:root[data-theme='light'] .bg-brand-lime\/10 { background-color: var(--lime-10) !important; }
-:root[data-theme='light'] .bg-brand-blue\/10 { background-color: var(--azul-10) !important; }
-:root[data-theme='light'] .bg-brand-blue\/20 { background-color: var(--azul-20) !important; }
-:root[data-theme='light'] .bg-brand-pink\/10 { background-color: var(--pink-10) !important; }
-:root[data-theme='light'] .bg-brand-yellow\/10 { background-color: var(--amarelo-10) !important; }
-:root[data-theme='light'] .bg-brand-purple\/20 { background-color: var(--roxo-20) !important; }
-:root[data-theme='light'] .bg-brand-purple\/30 { background-color: var(--roxo-30) !important; }
-
-:root[data-theme='light'] .border-brand-lime\/20 { border-color: var(--lime-borda-20) !important; }
-:root[data-theme='light'] .border-brand-lime\/40 { border-color: var(--lime-borda-40) !important; }
-:root[data-theme='light'] .border-brand-lime\/50 { border-color: var(--lime-borda-50) !important; }
-:root[data-theme='light'] .border-brand-blue { border-color: var(--azul-texto) !important; }
-:root[data-theme='light'] .border-brand-blue\/30 { border-color: var(--azul-borda-30) !important; }
-:root[data-theme='light'] .border-brand-purple { border-color: var(--roxo-texto) !important; }
-:root[data-theme='light'] .border-brand-purple\/20 { border-color: var(--roxo-borda-20) !important; }
-:root[data-theme='light'] .border-brand-yellow\/20 { border-color: var(--amarelo-borda-20) !important; }
-
-/* Hovers de marca */
-:root[data-theme='light'] .hover\:text-white:hover { color: var(--texto-primario) !important; }
-:root[data-theme='light'] .hover\:text-brand-lime:hover { color: var(--lime-hover-texto) !important; }
-:root[data-theme='light'] .hover\:text-brand-pink:hover { color: var(--pink-hover-texto) !important; }
-:root[data-theme='light'] .hover\:text-brand-yellow:hover { color: var(--amarelo-hover-texto) !important; }
-:root[data-theme='light'] .hover\:border-brand-blue:hover { border-color: var(--azul-cheio) !important; }
-:root[data-theme='light'] .hover\:border-brand-lime:hover { border-color: var(--lime-hover-borda) !important; }
-:root[data-theme='light'] .hover\:border-brand-pink:hover { border-color: var(--pink-hover-borda) !important; }
-
-/* Gradientes */
-:root[data-theme='light'] .from-brand-dark { --tw-gradient-from: var(--nav-fundo) !important; }
-:root[data-theme='light'] .from-brand-blue { --tw-gradient-from: var(--azul-cheio) !important; }
-:root[data-theme='light'] .from-brand-purple { --tw-gradient-from: var(--roxo-cheio) !important; }
-:root[data-theme='light'] .from-brand-lime\/20 { --tw-gradient-from: var(--lime-20) !important; }
-:root[data-theme='light'] .from-rose-500 { --tw-gradient-from: var(--rosa-cheio) !important; }
-:root[data-theme='light'] .via-slate-900 { --tw-gradient-via: var(--card) !important; }
-:root[data-theme='light'] .to-brand-blue { --tw-gradient-to: var(--azul-texto) !important; }
-:root[data-theme='light'] .to-brand-purple { --tw-gradient-to: var(--roxo-texto) !important; }
-:root[data-theme='light'] .to-brand-lime\/40 { --tw-gradient-to: var(--lime-borda-40) !important; }
-:root[data-theme='light'] .to-pink-600 { --tw-gradient-to: var(--pink-hover-borda) !important; }
-
-/* Sombras e anéis */
-:root[data-theme='light'] .shadow-brand-blue\/30 { box-shadow: var(--sombra-azul) !important; }
-:root[data-theme='light'] .shadow-brand-lime\/20 { box-shadow: var(--sombra-lime) !important; }
-:root[data-theme='light'] .ring-brand-blue\/20 { --tw-ring-color: var(--anel-azul) !important; }
-:root[data-theme='light'] .shadow-2xl { box-shadow: var(--sombra-2xl) !important; }
-:root[data-theme='light'] .shadow-xl { box-shadow: var(--sombra-xl) !important; }
-:root[data-theme='light'] .shadow-lg { box-shadow: var(--sombra-lg) !important; }
-:root[data-theme='light'] .shadow-md { box-shadow: var(--sombra-md) !important; }
-
-/* Backdrops de modal */
-:root[data-theme='light'] .bg-black\/80 { background-color: var(--backdrop-modal) !important; }
-:root[data-theme='light'] .bg-black\/90 { background-color: var(--backdrop-modal-forte) !important; }
-
-/* Glass panel */
-:root[data-theme='light'] .glass-panel {
-    background: var(--vidro-fundo);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--vidro-borda);
-}
-
-/* Neon: glows reduzidos apenas no app */
-:root[data-theme='light'] .neon-border-blue { box-shadow: 0 2px 8px var(--neon-azul); }
-:root[data-theme='light'] .neon-border-pink { box-shadow: 0 2px 8px var(--neon-pink); }
-:root[data-theme='light'] .neon-border-lime { box-shadow: 0 2px 8px var(--neon-lime); }
-:root[data-theme='light'] .neon-text-lime { text-shadow: none; color: var(--lime-texto); }
-:root[data-theme='light'] .neon-text-pink { text-shadow: none; color: var(--pink-texto); }
-
-/* Inputs e controles */
-:root[data-theme='light'] input,
-:root[data-theme='light'] select,
-:root[data-theme='light'] textarea {
-    background-color: var(--card) !important;
-    color: var(--texto-900) !important;
-    border-color: var(--borda) !important;
-}
-:root[data-theme='light'] select option { background-color: var(--card) !important; color: var(--texto-900) !important; }
-
-/* Toasts */
-:root[data-theme='light'] .pointer-events-auto {
-    background-color: var(--card) !important;
-    color: var(--texto-900) !important;
-    border-color: var(--borda-clara) !important;
-    box-shadow: var(--sombra-toast) !important;
-}
-
-/* Scrollbar */
-:root[data-theme='light'] .custom-scrollbar::-webkit-scrollbar-track { background: var(--trilha); }
-:root[data-theme='light'] .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--polegar); }
-
-/* Selection */
-:root[data-theme='light'] .selection\:bg-brand-purple::selection { background-color: var(--roxo-selecao) !important; }
-:root[data-theme='light'] .selection\:text-white::selection { color: var(--texto-primario) !important; }
-
-/* Tela de Login no modo claro (ROADMAP §2 Baixa — follow-up 2026-09-24):
-   acompanha o tema claro (card branco, textos escuros) em vez do neon escuro.
-   Exceção de marca: o bloco do ícone paw-print mantém lima padrão #ccff00
-   nos 2 temas (cor única — não muda entre temas). */
-:root[data-theme='light'] #login-screen { background-color: var(--nav-fundo-90) !important; }
-:root[data-theme='light'] #login-screen .bg-slate-900 { background-color: var(--card) !important; }
-:root[data-theme='light'] #login-screen .bg-slate-950 { background-color: var(--suave-1) !important; }
-:root[data-theme='light'] #login-screen .text-white { color: var(--texto-primario) !important; }
-:root[data-theme='light'] #login-screen .text-slate-100 { color: var(--texto-secundario) !important; }
-:root[data-theme='light'] #login-screen .text-slate-300 { color: var(--texto-corpo) !important; }
-:root[data-theme='light'] #login-screen .text-slate-400 { color: var(--texto-suave) !important; }
-:root[data-theme='light'] #login-screen .text-slate-500 { color: var(--texto-fraco) !important; }
-:root[data-theme='light'] #login-screen .border-slate-800 { border-color: var(--borda) !important; }
-:root[data-theme='light'] #login-screen .border-brand-purple\/20 { border-color: var(--roxo-borda-20) !important; }
-:root[data-theme='light'] #login-screen .bg-brand-lime { background-color: #ccff00 !important; }
-:root[data-theme='light'] #login-screen .text-slate-950 { color: #0f172a !important; }
-:root[data-theme='light'] #login-screen .neon-text-lime-login { text-shadow: none; color: var(--lime-texto); }
-:root[data-theme='light'] #login-screen .neon-text-pink-login { text-shadow: none; color: var(--pink-texto); }
-:root[data-theme='light'] #login-screen input { background-color: var(--card) !important; color: var(--texto-900) !important; border-color: var(--borda) !important; }
-/* ===== 9.1 CABEÇALHO DO LOGIN TODO CLARO (follow-up §2 — "DayVet" se confundia com o fundo) =====
-   Gradiente claro explícito sem roxo forte + textos de alto contraste.
-   Escuro intocado (regras abaixo só valem em light). */
-:root[data-theme='light'] #login-cabecalho {
-    background: linear-gradient(135deg, #D9E6F2 0%, #FFFFFF 55%, #EDE9FE 100%) !important;
-    border-bottom: 1px solid var(--borda) !important;
-}
-:root[data-theme='light'] #login-cabecalho h1 { color: #0f172a !important; }
-:root[data-theme='light'] #login-cabecalho .neon-text-lime-login { text-shadow: none; color: var(--lime-texto) !important; }
-:root[data-theme='light'] #login-cabecalho .neon-text-pink-login { text-shadow: none; color: var(--pink-texto) !important; }
-:root[data-theme='light'] #login-cabecalho .bg-brand-lime { background-color: #ccff00 !important; box-shadow: var(--sombra-lime); }
-:root[data-theme='light'] #btn-tema-login {
-    background-color: var(--elemento) !important;
-    border-color: var(--borda) !important;
-    color: var(--texto-suave) !important;
-}
-:root[data-theme='light'] #btn-tema-login:hover { color: var(--texto-primario) !important; }
-/* Contorno do card de login no claro: borda sólida + sombra (sem neon). */
-:root[data-theme='light'] #login-screen .border-brand-blue\/30 { border-color: var(--borda) !important; }
-:root[data-theme='light'] #login-screen .neon-border-blue-login { box-shadow: var(--sombra-2xl); }
-/* ===== 9.2 PREVIEW DE IMPRESSÃO ACOMPANHA O TEMA (só tela) =====
-   No modo escuro o documento abre escuro (sem estouro claro); no papel
-   continua branco (regras @media print da §5, que prevalecem na impressão). */
-@media screen {
-    :root[data-theme='dark'] #doc-print-card { background-color: #0a0029 !important; color: #e2e8f0 !important; border: 1px solid #1e293b !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-900 { color: #f1f5f9 !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-800 { color: #e2e8f0 !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-700 { color: #cbd5e1 !important; }
-    :root[data-theme='dark'] #doc-print-card .text-slate-500 { color: #94a3b8 !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-100 { background-color: #0f172a !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-50 { background-color: #0f172a !important; }
-    :root[data-theme='dark'] #doc-print-card .border-slate-200 { border-color: #1e293b !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-900 { background-color: #e2e8f0 !important; color: #0f172a !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-900.text-white { color: #0f172a !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-200 { background-color: #1e293b !important; }
-    :root[data-theme='dark'] #doc-print-card .bg-slate-200.text-slate-700 { color: #e2e8f0 !important; }
-}
-
-/* Ícone DayVet (paw-print) — cor única padrão #ccff00 nos 2 temas (header + login). */
-:root[data-theme='light'] header i[data-lucide="paw-print"] { color: #ccff00 !important; }
-
-/* Hover roxo do botão "Esqueci a senha?" — classe Tailwind customizada não gerada pelo CDN */
-#btn-esqueci-senha:hover { color: #8b00ff; }
-
-/* ===== 8. TOOLTIP INFO DO LOGIN (ROADMAP §1 item 6) =====
-   Exibição imediata no hover/foco (sem delay do title= nativo).
-   Base escura no tema escuro; acompanha o tema claro no modo claro (§9/login claro). */
-.tooltip-info-login {
-    background-color: #1e1b4b;
-    color: #f1f5f9;
-    box-shadow: 0 8px 24px rgba(3, 0, 30, 0.45), 0 0 12px rgba(168, 85, 247, 0.25);
-    transform: translateY(4px);
-}
-/* Visível via hover/foco do grupo (Tailwind) ou via toque/teclado (JS: .tooltip-visivel / aria-expanded). */
-.group\/info:hover .tooltip-info-login,
-.group\/info:focus-within .tooltip-info-login,
-.tooltip-info-login.tooltip-visivel,
-#btn-info-login[aria-expanded="true"] + .tooltip-info-login {
-    opacity: 1 !important;
-    visibility: visible !important;
-    transform: translateY(0);
-}
-/* Modo claro: login agora acompanha o tema claro — tooltip claro com vars do tema. */
-:root[data-theme='light'] .tooltip-info-login {
-    background-color: var(--card);
-    color: var(--texto-secundario);
-    border-color: var(--roxo-borda-20);
-    box-shadow: var(--sombra-md);
-}
-
-/* ===== 9. CARD DE ANEXOS NOS 2 TEMAS (ROADMAP §1 item 8) =====
-   #anexos-card/#lista-anexos usam utilitários slate que já são
-   espelhados para variáveis em §7 (bg-slate-950→--nav-fundo,
-   bg-slate-900/80→--branco-suave, border-slate-800→--borda-suave,
-   text-slate-100/200→--texto-primario/secundario, etc.).
-   Bloco explícito de garantia de contraste e consistência. */
-:root[data-theme='light'] #anexos-card {
-    background-color: var(--nav-fundo) !important;
-    border-color: var(--borda) !important;
-}
-:root[data-theme='light'] #lista-anexos .bg-slate-900\/80 {
-    background-color: var(--branco-suave) !important;
-    border-color: var(--borda-suave) !important;
-}
-
-/* ================================================================
-   10. AVISO DE MODO DEMONSTRAÇÃO (Fase 0 — 2026-11-23)
-   ----------------------------------------------------------------
-   Enquanto MODO_DADOS === 'mock' (script.js), o front NÃO fala com o
-   banco: toda escrita vive só na memória e o F5 desfaz. Este aviso
-   existe para que ninguém confunda "apareceu na tela" com "foi salvo".
-   Cores explícitas (não Tailwind) para garantir contraste nos 2 temas.
-   Remover quando a ponte de dados (Fase D) entrar em produção.
-   ================================================================ */
-.aviso-demo {
-    background: #3b2a05;
-    color: #ffd48a;
-    border-color: #7c5c12;
-}
-:root[data-theme='light'] .aviso-demo {
-    background: #FEF3C7;
-    color: #78350F;
-    border-color: #D97706;
-}
-#aviso-modo-demo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: .4rem;
-    text-align: center;
-    padding: .45rem 1rem;
-    font-size: .72rem;
-    font-weight: 800;
-    line-height: 1.35;
-    border-bottom: 1px solid;
 }
