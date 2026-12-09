@@ -11,65 +11,65 @@
 :root[data-theme='light'] {
     color-scheme: light;
 
-    --bg-canvas: #F7F5F0;
-    --bg-surface: #FFFFFF;
-    --bg-muted: #F2EFE9;
-    --bg-hover: #EFECE5;
-    --bg-login-backdrop: #F7F5F0;
-    --bg-backdrop: rgba(31, 36, 33, 0.42);
-    --bg-backdrop-strong: rgba(31, 36, 33, 0.58);
+    --bg-canvas: #EBF3EE;
+    --bg-surface: #F5FAF7;
+    --bg-muted: #E3EFE8;
+    --bg-hover: #DCEBE2;
+    --bg-login-backdrop: #E6F0EA;
+    --bg-backdrop: rgba(20, 34, 26, 0.42);
+    --bg-backdrop-strong: rgba(20, 34, 26, 0.58);
 
-    --border-subtle: #E5E0D8;
-    --border-strong: #D5CEC2;
+    --border-subtle: #CFE0D6;
+    --border-strong: #B6CFC0;
 
     --primary: #1B5E42;
     --primary-hover: #144933;
-    --primary-tint: #EAF4EE;
-    --primary-border: #C3DFCE;
+    --primary-tint: #DFF0E6;
+    --primary-border: #B7D9C6;
     --primary-text: #1B5E42;
 
     --sidebar-bg: #1B5E42;
     --sidebar-border: #144933;
-    --sidebar-text: rgba(247, 245, 240, 0.84);
+    --sidebar-text: rgba(245, 250, 247, 0.86);
     --sidebar-text-active: #FFFFFF;
     --sidebar-hover: rgba(255, 255, 255, 0.10);
     --sidebar-active-bg: rgba(255, 255, 255, 0.16);
-    --sidebar-muted: rgba(247, 245, 240, 0.65);
+    --sidebar-muted: rgba(245, 250, 247, 0.68);
 
     --earth: #7C5233;
     --amber: #D49B2A;
 
-    --text-primary: #1F2421;
-    --text-secondary: #5C6660;
-    --text-muted: #727C76;
+    --text-primary: #18221D;
+    --text-secondary: #4D5E55;
+    --text-muted: #65776E;
 
-    --shadow-sm: 0 1px 2px rgba(31, 36, 33, 0.04);
-    --shadow-card: 0 1px 2px rgba(31, 36, 33, 0.04), 0 6px 18px rgba(31, 36, 33, 0.03);
-    --shadow-modal: 0 18px 42px rgba(31, 36, 33, 0.14);
+    --shadow-sm: 0 1px 2px rgba(24, 34, 29, 0.04);
+    --shadow-card: 0 1px 2px rgba(24, 34, 29, 0.04), 0 6px 18px rgba(24, 34, 29, 0.03);
+    --shadow-modal: 0 18px 42px rgba(24, 34, 29, 0.14);
 
     /* Badges suaves com texto escuro legível */
-    --badge-forest-bg: #EAF4EE;
+    --badge-forest-bg: #DFF0E6;
     --badge-forest-text: #1B5E42;
-    --badge-forest-border: #C3DFCE;
+    --badge-forest-border: #B7D9C6;
 
-    --badge-earth-bg: #F5ECE4;
+    --badge-earth-bg: #F3EAE2;
     --badge-earth-text: #7C5233;
-    --badge-earth-border: #DFC8B5;
+    --badge-earth-border: #DEC7B4;
 
-    --badge-amber-bg: #FBF4E2;
+    --badge-amber-bg: #FAF2DC;
     --badge-amber-text: #8A5E14;
-    --badge-amber-border: #ECD6A2;
+    --badge-amber-border: #EAD39B;
 
-    --badge-stone-bg: #EFECE5;
-    --badge-stone-text: #4E5A52;
-    --badge-stone-border: #D7D1C5;
+    --badge-stone-bg: #E3EFE8;
+    --badge-stone-text: #44574D;
+    --badge-stone-border: #C4D8CC;
 
-    --badge-rose-bg: #FDF0F0;
+    --badge-rose-bg: #FCEEEE;
     --badge-rose-text: #A63232;
-    --badge-rose-border: #F0C6C6;
+    --badge-rose-border: #EDC4C4;
 
-    --scroll-track: #EFECE5;
-    --scroll-thumb: #CFC8BA;
+    --scroll-track: #E3EFE8;
+    --scroll-thumb: #B6CFC0;
 }
 
 /* ===== 2. MODO ESCURO ORGÂNICO SÓBRIO ===== */

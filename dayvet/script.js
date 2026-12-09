@@ -3029,11 +3029,11 @@ function obterPaletaGraficos() {
             primaria: '#1B5E42',
             primariaFill: 'rgba(27, 94, 66, 0.12)',
             secundaria: '#7C5233',
-            grid: '#E5E0D8',
-            ticks: '#5C6660',
-            tooltipBg: '#FFFFFF',
-            tooltipBorder: '#E5E0D8',
-            tooltipText: '#1F2421'
+            grid: '#CFE0D6',
+            ticks: '#4D5E55',
+            tooltipBg: '#F5FAF7',
+            tooltipBorder: '#CFE0D6',
+            tooltipText: '#18221D'
         };
 }
 
@@ -3058,7 +3058,7 @@ function inicializarGraficos() {
                 borderColor: paleta.primaria,
                 backgroundColor: paleta.primariaFill,
                 pointBackgroundColor: paleta.primaria,
-                pointBorderColor: '#FFFFFF',
+                pointBorderColor: '#F5FAF7',
                 pointBorderWidth: 1.5,
                 pointRadius: 3,
                 pointHoverRadius: 5,
