@@ -9,6 +9,11 @@ A cada commit, adicione no topo: **data · hash · resumo (o que / por quê / on
 
 ---
 
+## 2026-12-09 · (branch `feat/redesign-portfolio-demo`) — Redesign clínico SaaS + Modo Demo offline para portfólio
+**O que:** redesign completo da interface para SaaS clínico veterinário light-first (`#F6F9F9` canvas, `#FFFFFF` cards, `#0F766E` teal primário, dark mode secundário em slate `#0F172A`/`#1E293B`, remoção total da paleta/efeitos neon), tela de login split-screen com acesso 1-clique por perfil RBAC, app shell com sidebar responsiva, gráficos Chart.js alinhados e suporte completo a `MODO_DADOS='demo'` via `localStorage` com seed PT-BR dinâmico e botão "Resetar dados demo". Portal `site/index.html`, `index.html`, workflow `deploy-pages.yml` e `README.md` raiz atualizados.
+**Por quê:** preparar o DayVet-Gestão para portfólio interativo no GitHub Pages sem depender de backend Supabase ativo, preservando compatibilidade com `?modo=real`, regras de negócio e RBAC.
+**Onde:** `dayvet/styles.css`, `dayvet/index.html`, `dayvet/script.js`, `dayvet/persistencia.js`, `dayvet/config.js`, `site/index.html`, `index.html`, `.github/workflows/deploy-pages.yml`, `README.md`, `tests/unit/persistencia.mjs`, `tests/regressao/04-aviso-modo-demo.mjs`, `tests/regressao/06-login-curto-dashboard-mes.mjs`.
+
 ## 2026-11-23 · (banco de produção; código `bae3f12`) — Datas passadas para os concluídos QA
 **O que:** por pedido do dono, somente os três agendamentos QA concluídos que estavam em 01–03/12/2026 tiveram a data alterada para 20/11/2026. Horários, serviços, valores (R$ 85, R$ 95 e R$ 150) e status `concluido` foram preservados; o cancelado de novembro não foi alterado.
 **Por quê:** testar o painel de novembro com atendimentos concluídos em datas já passadas.

@@ -17,7 +17,7 @@ function check(nome, cond) {
 
 check("login tem rolagem vertical e alinhamento seguro do cartão",
     /id="login-screen"[^>]*overflow-y-auto/.test(html)
-    && /<div class="my-auto bg-slate-900/.test(html));
+    && /<div class="my-auto surface-card/.test(html));
 check("dashboard oferece mês de referência acessível",
     /<option value="mensal">Período: Mês selecionado<\/option>/.test(html)
     && /<input type="month" id="mes-faturamento" aria-label="Mês de referência dos atendimentos"/.test(html));

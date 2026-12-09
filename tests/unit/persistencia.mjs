@@ -4,6 +4,7 @@ import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const persistencia = require(path.resolve(import.meta.dirname, "..", "..", "dayvet", "persistencia.js"));
+const regras = require(path.resolve(import.meta.dirname, "..", "..", "dayvet", "regras.js"));
 
 function clienteComDados(tabelas) {
     const consultadas = [];
@@ -54,4 +55,119 @@ assert.equal(admin.historico[0].detalhe, "Orientação");
 assert.equal(admin.documentos[0].storagePath, "pasta/exame.pdf");
 assert.equal(admin.usuarios[0].role, "admin");
 
-console.log("Persistência: 9 verificações OK.");
+console.log("Persistência (modo real): 9 verificações OK.");
+
+// --- Testes do Modo Demonstração (localStorage simulado) ---
+function criarStorageTeste() {
+    const mapa = new Map();
+    return {
+        getItem: k => (mapa.has(k) ? mapa.get(k) : null),
+        setItem: (k, v) => mapa.set(k, String(v)),
+        removeItem: k => mapa.delete(k)
+    };
+}
+
+const seed = persistencia.gerarSeedDemo(new Date(2026, 11, 9, 10, 0, 0));
+assert.equal(seed.tutores.length, 6);
+assert.equal(seed.pets.length, 9);
+assert.ok(seed.agendamentos.some(a => a.data === "2026-12-09"), "seed contém agendamentos para hoje");
+assert.ok(seed.agendamentos.some(a => a.data === "2026-12-10"), "seed contém agendamentos para amanhã");
+assert.ok(seed.agendamentos.some(a => a.data.startsWith("2026-11-")), "seed contém histórico do mês anterior");
+assert.ok(seed.tutores.some(t => t.arquivado === true), "seed contém tutor arquivado");
+assert.ok(regras.tutoresSelecionaveis(seed.tutores).length === 5, "5 tutores ativos no seed");
+
+const storageDemo = criarStorageTeste();
+const clienteDemo = persistencia.criarClienteDemo({ storage: storageDemo });
+
+// Auth + resolver_login
+const resLogin = await clienteDemo.rpc("resolver_login", { p_identificador: "222.222.222-22" });
+assert.equal(resLogin.data, "lais.vet@dayvet.com");
+const authVet = await clienteDemo.auth.signInWithPassword({ email: resLogin.data, password: "Veterin@ria" });
+assert.equal(authVet.error, null);
+assert.equal(authVet.data.user.id, "u2");
+
+// Carregamento respeitando RBAC
+const demoFunc = await persistencia.carregarDados(clienteDemo, "funcionario");
+assert.equal(demoFunc.historico.length, 0);
+assert.equal(demoFunc.usuarios.length, 0);
+assert.ok(demoFunc.tutores.length === 6);
+
+const demoVet = await persistencia.carregarDados(clienteDemo, "veterinario");
+assert.ok(demoVet.historico.length >= 4);
+assert.ok(demoVet.vacinas.length >= 7);
+assert.equal(demoVet.usuarios.length, 0);
+
+const demoAdmin = await persistencia.carregarDados(clienteDemo, "admin");
+assert.ok(demoAdmin.usuarios.length >= 4);
+assert.ok(demoAdmin.documentos.length >= 3);
+
+// CRUD + persistência entre instâncias + cascata de CPF
+const novoTutor = await clienteDemo.from("tutores").insert(
+    persistencia.paraTutor({
+        cpf: "999.888.777-14",
+        nome: "Tutor Demo Teste",
+        tel: "(11) 99999-0000",
+        email: "demo@teste.local",
+        endereco: "Rua Demo, 10",
+        arquivado: false
+    }, "u1")
+).select("*").single();
+assert.equal(novoTutor.error, null);
+
+const novoPet = await clienteDemo.from("pets").insert(
+    persistencia.paraPet({
+        tutorCpf: "999.888.777-14",
+        nome: "Rex Demo",
+        especie: "Canino",
+        raca: "SRD",
+        sexo: "Macho",
+        peso: 14.5
+    }, "u1")
+).select("*").single();
+assert.equal(novoPet.error, null);
+
+const edicaoTutor = await clienteDemo.from("tutores")
+    .update(persistencia.paraTutor({
+        cpf: "987.654.321-00",
+        nome: "Tutor Demo Editado",
+        tel: "(11) 98888-1111",
+        arquivado: false
+    }))
+    .eq("cpf", "999.888.777-14").select("*").single();
+assert.equal(edicaoTutor.error, null);
+
+// Nova instância lendo o mesmo storage preserva alterações e cascata
+const clienteDemoReload = persistencia.criarClienteDemo({ storage: storageDemo });
+const aposReload = await persistencia.carregarDados(clienteDemoReload, "admin");
+assert.ok(aposReload.tutores.some(t => t.cpf === "987.654.321-00" && t.nome === "Tutor Demo Editado"));
+assert.ok(aposReload.pets.some(p => p.nome === "Rex Demo" && p.tutorCpf === "987.654.321-00"));
+
+// Simulação de upload e URL assinada + remoção
+const storageApi = clienteDemoReload.storage.from("dayvet-documentos");
+const up = await storageApi.upload("pet-1/exame-demo.pdf", { name: "exame-demo.pdf", type: "application/pdf", size: 2048 });
+assert.equal(up.error, null);
+const signed = await storageApi.createSignedUrl("pet-1/exame-demo.pdf");
+assert.ok(signed.data.signedUrl);
+const rem = await storageApi.remove(["pet-1/exame-demo.pdf"]);
+assert.equal(rem.error, null);
+
+// Simulação de criação de usuário local
+const criarUser = await clienteDemoReload.functions.invoke("admin-criar-usuario", {
+    body: {
+        nome: "Marina Recepção",
+        cpf: "111.444.777-35",
+        email: "marina@dayvet.demo",
+        role: "funcionario"
+    }
+});
+assert.equal(criarUser.error, null);
+assert.equal(criarUser.data.usuario.must_change, true);
+assert.ok(criarUser.data.senha_temporaria.length >= 8);
+
+// Reset restaura seed inicial
+persistencia.resetarDadosDemo(storageDemo);
+const aposReset = await persistencia.carregarDados(persistencia.criarClienteDemo({ storage: storageDemo }), "admin");
+assert.equal(aposReset.tutores.length, 6);
+assert.ok(!aposReset.tutores.some(t => t.cpf === "987.654.321-00"));
+
+console.log("Persistência (modo demo): 18 verificações OK.");

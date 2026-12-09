@@ -1,24 +1,46 @@
 // ==========================================================
 // DAYVET-GESTÃO — script.js
-// Autenticação e persistência integradas ao Supabase.
-// Mapa de seções: [1] Mock DB · [2] Permissões RBAC ·
-// [3] Autenticação/Login · [4] Toasts · [5] Navegação/Tabs ·
+// Suporte dual: Modo Demonstração (localStorage) + Supabase real.
+// Mapa de seções: [0] Persistência · [1] Estado · [2] RBAC ·
+// [3] Autenticação/Login · [4] Toasts · [5] Navegação/Sidebar ·
 // [6] Agendamentos · [7] Tutores & Pets · [8] Clínico ·
 // [9] Relatórios · [10] Usuários · [11] Gráficos ·
 // [12] Tema · [13] Inicialização
 // ==========================================================
 
 // ==========================================================
-// SEÇÃO 0: SUPABASE E PERSISTÊNCIA
+// SEÇÃO 0: PERSISTÊNCIA (DEMO LOCALSTORAGE + SUPABASE REAL)
 // ==========================================================
-const MODO_DADOS = 'real';
-const MODO_AUTENTICACAO = 'supabase';
+function resolverModoDados() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const param = (params.get('modo') || '').trim().toLowerCase();
+        if (param === 'real' || param === 'demo') return param;
+    } catch (_) {}
+    const cfg = (window.DAYVET_CONFIG?.modoDados || '').trim().toLowerCase();
+    if (cfg === 'real' || cfg === 'demo') return cfg;
+    if (typeof window !== 'undefined' && window.location?.hostname?.endsWith('.github.io')) return 'demo';
+    return 'real';
+}
+
+const MODO_DADOS = resolverModoDados();
+const MODO_AUTENTICACAO = MODO_DADOS === 'demo' ? 'demo' : 'supabase';
 let clienteSupabaseAuth = null;
 let idsVacinaPorNome = {};
 let idsRacaPorChave = {};
 
 function obterClienteSupabaseAuth() {
     if (clienteSupabaseAuth) return clienteSupabaseAuth;
+    if (MODO_DADOS === 'demo') {
+        if (!window.DayVetPersistencia || typeof window.DayVetPersistencia.criarClienteDemo !== 'function') {
+            throw new Error('Adaptador de demonstração indisponível.');
+        }
+        clienteSupabaseAuth = window.DayVetPersistencia.criarClienteDemo();
+        clienteSupabaseAuth.auth.onAuthStateChange(evento => {
+            if (evento === 'PASSWORD_RECOVERY') abrirEtapaRedefinirSenha();
+        });
+        return clienteSupabaseAuth;
+    }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
         throw new Error('Biblioteca Supabase indisponível.');
     }
@@ -129,7 +151,7 @@ function confirmarEscrita(mensagem) {
 }
 
 function notificarFalhaPersistencia(acao, erro) {
-    console.error(`Falha ao ${acao} no Supabase.`, erro);
+    console.error(`Falha ao ${acao}.`, erro);
     showToast(`Não foi possível ${acao}. A alteração não foi confirmada.`, 'error');
 }
 
@@ -148,16 +170,39 @@ async function executarMutacaoSupabase(acao, operacao) {
 }
 
 function aplicarAvisoModoDados() {
-    const emMock = MODO_DADOS !== 'real';
+    const emDemo = MODO_DADOS !== 'real';
     ['aviso-modo-demo', 'aviso-login-demo'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.style.display = emMock ? '' : 'none';
+        el.style.display = emDemo ? '' : 'none';
     });
 }
 
+async function resetarDadosDemo() {
+    if (MODO_DADOS !== 'demo') return;
+    if (!window.DayVetPersistencia || typeof window.DayVetPersistencia.resetarDadosDemo !== 'function') return;
+    window.DayVetPersistencia.resetarDadosDemo();
+    if (currentUser) {
+        try {
+            await carregarDadosAutenticados(currentUser);
+            if (currentRole === 'veterinario') {
+                renderizarProximaConsulta();
+                inicializarConsultasChart();
+            } else if (financeChartRef) {
+                atualizarPeriodoFaturamento();
+            }
+            atualizarKpisDashboard();
+        } catch (erro) {
+            console.error('Falha ao recarregar os dados de demonstração.', erro);
+            showToast('Não foi possível recarregar os dados demo.', 'error');
+            return;
+        }
+    }
+    showToast('Dados de demonstração restaurados para o estado inicial.');
+}
+
 // ==========================================================
-// SEÇÃO 1: ESTADO CARREGADO DO SUPABASE (sem registros de demonstração)
+// SEÇÃO 1: ESTADO DA APLICAÇÃO
 // ==========================================================
 
 let administradores = [];
@@ -172,17 +217,14 @@ const RACAS_POR_ESPECIE = racasPorEspecie;
 function isoDeslocado(dias) {
     const d = new Date();
     d.setDate(d.getDate() + dias);
-    return d.toISOString().slice(0, 10);
+    return dataLocalISO(d);
 }
 
 let agendamentos = [];
-
 let tiposVacina = [];
 const TIPOS_VACINA = tiposVacina;
-
 let historicoClinico = [];
 let anexosClinicos = [];
-
 let usuarios = [];
 let currentUser = null;
 let currentRole = '';
@@ -194,8 +236,6 @@ let configuracaoClinica = {
     funcionamentoFds: 'sabado'
 };
 let filtroAgendamentosStatus = "todos";
-// O QUE: Flag de remarcação (volta como pendente) + estado do histórico de Expirados.
-// PORQUÊ: Expirados abre colapsado (só Últimos 7 dias); pesquisa por mês/ano filtra o histórico.
 let remarcandoAgendamento = false;
 let expiradosExpandido = false;
 let pesquisaMesExpirados = '';
@@ -206,18 +246,6 @@ let consultasChartRef = null;
 // ==========================================================
 // SEÇÃO 2: MATRIZ DE PERMISSÕES POR PERFIL (RBAC)
 // ==========================================================
-// O cargo 'gestor' foi removido. Todas as funções que antes
-// pertenciam ao gestor (valores_registrar, usuarios_criar,
-// usuarios_editar, usuarios_excluir, horario_alterar) agora
-// são cobertas pelo admin via acesso irrestrito ('*').
-//
-// Perfis válidos: admin, veterinario, funcionario.
-//
-// TODO [INTEGRAÇÃO SUPABASE]:
-// A tabela `users` armazena o campo `role` do usuário.
-// Na autenticação, o backend valida o CPF e retorna o role.
-// O frontend apenas consulta PERMISSOES[currentRole] para
-// habilitar/desabilitar botões e abas na interface.
 const PERMISSOES = {
     admin: ['*'],
     veterinario: [
@@ -229,9 +257,6 @@ const PERMISSOES = {
         'relatorios_gerar'
     ],
     funcionario: [
-        // Sem modo clínico (decisão 2026-09-25): sem clinica_* e sem vacina_tipos_*.
-        // Agendamentos só-leitura; mantém ver + relatórios, tutor/pet e tipos de raça.
-        // Tutor: incluir/editar/arquivar/excluir (decisão do dono 2026-11-13).
         'raca_tipos_criar', 'raca_tipos_editar', 'raca_tipos_excluir', 'raca_tipos_listar',
         'relatorios_gerar', 'tutor_incluir', 'tutor_editar', 'tutor_arquivar', 'tutor_excluir',
         'pet_incluir'
@@ -247,11 +272,6 @@ function temPermissao(acao) {
 // SEÇÃO 3: AUTENTICAÇÃO E LOGIN (usuário, CPF ou e-mail)
 // ==========================================================
 
-// Auth Supabase: RPC resolve usuário/CPF/e-mail; perfil e RBAC vêm de public.usuarios.
-
-// O QUE: Mapa de atalhos de demonstração (identificador curto → perfil).
-// PORQUÊ: Permite login rápido digitando 1, 2 ou 3 (atalho de teste).
-// Atalho autorizado para testes: usa a credencial real da respectiva conta de teste.
 const perfisTestes = {
     "1":   { id: "u1", username: "raphael_dias", nome: "Raphael Dias", role: "admin", profissao: "admin", password_demo: "Veterin@ria" },
     "111": { id: "u1", username: "raphael_dias", nome: "Raphael Dias", role: "admin", profissao: "admin", password_demo: "Veterin@ria" },
@@ -261,7 +281,6 @@ const perfisTestes = {
     "333": { id: "u3", username: "douglas_funcionario", nome: "Douglas", role: "funcionario", profissao: "funcionario", password_demo: "Veterin@ria" }
 };
 
-// O QUE: Autentica identificador pela RPC, carrega perfil e dados via RLS.
 let autenticacaoEmAndamento = false;
 
 function mostrarErroCredenciais() {
@@ -342,21 +361,20 @@ async function handleAuthSubmit(e) {
     let input = document.getElementById('login-cpf').value.trim();
     let senha = document.getElementById('login-password').value;
 
-    // O atalho numérico continua disponível, mas autentica a conta real no Supabase.
     const demoUser = perfisTestes[input];
     if (demoUser) {
         input = ACESSOS_TESTE[demoUser.role].usuario;
         senha = demoUser.password_demo;
     }
 
-    if (MODO_AUTENTICACAO !== 'supabase' || autenticacaoEmAndamento) return;
+    if ((MODO_AUTENTICACAO !== 'supabase' && MODO_AUTENTICACAO !== 'demo') || autenticacaoEmAndamento) return;
     autenticacaoEmAndamento = true;
     const botao = document.querySelector('#auth-form button[type="submit"]');
     if (botao) botao.disabled = true;
     try {
         await autenticarUsuarioSupabase(input, senha);
     } catch (erro) {
-        console.error("Falha de comunicação com o Supabase Auth.", erro);
+        console.error("Falha ao autenticar.", erro);
         showToast("Não foi possível conectar ao serviço de autenticação.", "error");
     } finally {
         autenticacaoEmAndamento = false;
@@ -373,33 +391,18 @@ function formatarCargo(role) {
     return mapa[role] || role;
 }
 
-// O QUE: Acessos temporários do protótipo (estilo "login salvo").
-// PORQUÊ: Facilita o teste pelo usuário final sem decorar CPFs 1/2/3:
-//   digitar no campo usuário exibe perfis; clicar preenche usuário+senha.
-// DEMO (mock): Atalhos por apelido (admin/vet/fun) + CPFs curtos 1/2/3.
-// TODO [INTEGRAÇÃO SUPABASE - DB SQL]: remover todo este bloco —
-//   o login real identifica o perfil pelo CPF/e-mail na tabela `users`.
-// TODO [SECURITY]: remover acessos temporários antes da produção
 const ACESSOS_TEMPORARIOS = [
     { role: 'admin', rotulo: 'Administrador', icone: 'shield-check', apelidos: ['admin', 'administrador', '1', '111'] },
     { role: 'veterinario', rotulo: 'Veterinário', icone: 'stethoscope', apelidos: ['vet', 'veterinario', 'veterinário', '2', '222'] },
-    { role: 'funcionario', rotulo: 'Funcionário', icone: 'clipboard-list', apelidos: ['fun', 'func', 'funcionario', 'funcionário', '3', '333'] }
+    { role: 'funcionario', rotulo: 'Funcionário', icone: 'clipboard-list', apelidos: ['fun', 'func', 'funcionario', 'funcionário', 'recepcao', 'recepção', '3', '333'] }
 ];
 
-// O QUE: Identificadores e senhas das 3 contas de teste, usados pelos botões.
-// PORQUÊ: Pedido do dono (2026-11-13): manter o bypass para testes, mas por botão
-//   visível que preenche usuário + senha; o envio passa pelo Supabase Auth.
-// TODO [SECURITY]: remover o bloco de acesso rápido antes da produção.
 const ACESSOS_TESTE = {
     admin:       { rotulo: 'Admin',       usuario: 'raphael_dias',        cpf: '111.111.111-11', senha: 'Veterin@ria' },
     veterinario: { rotulo: 'Veterinário', usuario: 'lais_vet',            cpf: '222.222.222-22', senha: 'Veterin@ria' },
     funcionario: { rotulo: 'Funcionário', usuario: 'douglas_funcionario', cpf: '333.333.333-33', senha: 'Veterin@ria' }
 };
 
-// O QUE: Preenche usuário + senha do perfil clicado (não envia o formulário).
-// PORQUÊ: Teste rápido e transparente — o usuário vê as credenciais usadas e
-//   confirma em "Acessar o Painel". Diferente do atalho 1/2/3, autentica
-//   as contas de teste reais pelo Supabase Auth.
 function preencherAcessoTeste(role) {
     const acesso = ACESSOS_TESTE[role];
     if (!acesso) return;
@@ -410,19 +413,22 @@ function preencherAcessoTeste(role) {
     campoCpf.value = acesso.usuario;
     campoSenha.value = acesso.senha;
 
-    // Fecha a lista de sugestões para não cobrir o botão de acesso.
     const box = document.getElementById('login-sugestoes');
     if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
 
     const status = document.getElementById('acessos-teste-status');
-    if (status) status.textContent = `Preenchido: ${acesso.rotulo} — usuário ${acesso.usuario} (CPF ${acesso.cpf}). Clique em "Acessar o Painel".`;
+    if (status) status.textContent = `Preenchido: ${acesso.rotulo} — usuário ${acesso.usuario} (CPF ${acesso.cpf}).`;
 
     document.getElementById('auth-form')?.querySelector('button[type=submit]')?.focus();
 }
 
-// O QUE: Filtra e exibe as sugestões de acesso temporário conforme o digitado.
-// PORQUÊ: Experiência próxima ao login salvo do navegador.
-// DEMO (mock): Filtro por substring nos apelidos/rótulos; sem backend.
+async function acessarPerfilRapido(role) {
+    preencherAcessoTeste(role);
+    if (MODO_DADOS === 'demo') {
+        await handleAuthSubmit();
+    }
+}
+
 function filtrarSugestoesLogin() {
     const box = document.getElementById('login-sugestoes');
     if (!box) return;
@@ -434,69 +440,54 @@ function filtrarSugestoesLogin() {
     if (!visiveis.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.innerHTML = visiveis.map(a =>
         `<button type="button" onclick="preencherLoginTemporario('${a.role}')" ` +
-        `class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 ` +
-        `hover:border-brand-lime text-left transition-all group">` +
-        `<i data-lucide="${a.icone}" class="w-4 h-4 text-slate-500 group-hover:text-brand-lime"></i>` +
-        `<span><span class="block text-xs font-bold text-slate-200">${a.rotulo}</span>` +
-        `<span class="block text-[10px] text-slate-500">acesso temporário — toque para preencher</span></span>` +
+        `class="perfil-demo-card w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left">` +
+        `<i data-lucide="${a.icone}" class="w-4 h-4 text-teal-clinical"></i>` +
+        `<span><span class="block text-xs font-bold text-clinical-primary">${a.rotulo}</span>` +
+        `<span class="block text-[10px] text-clinical-muted">acesso rápido — toque para preencher</span></span>` +
         `</button>`
     ).join('');
     box.classList.remove('hidden');
     if (window.lucide) lucide.createIcons();
 }
 
-// O QUE: Preenche usuário+senha; o envio exige clique em "Acessar o Painel".
-// PORQUÊ: Evita autenticação sem confirmação explícita do usuário.
 function preencherLoginTemporario(role) {
     preencherAcessoTeste(role);
 }
 
-// O QUE: Valida CPF brasileiro (dígito verificador x10 e x11).
-// PORQUÊ: Impede cadastro de CPFs inventados no formulário de criação de usuário.
-// DEMO (mock): Algoritmo padrão da Receita Federal; sem consulta externa.
-// TODO [INTEGRAÇÃO SUPABASE - DB SQL] (tabela users + endpoint + bcrypt/LGPD):
-//   Validação pode ocorrer no backend via endpoint dedicado ou biblioteca server-side.
-//   LGPD: CPF é dado sensível — validação sem armazenar em logs.
 function validarCPF(cpf) {
     const limpo = cpf.replace(/\D/g, '');
     if (limpo.length !== 11 || /^(\d)\1{10}$/.test(limpo)) return false;
 
     let soma = 0;
-    for (let i = 0; i < 9; i++) soma += parseInt(limpo[i]) * (10 - i);
+    for (let i = 0; i < 9; i++) soma += parseInt(limpo[i], 10) * (10 - i);
     let resto = (soma * 10) % 11;
     if (resto === 10) resto = 0;
-    if (resto !== parseInt(limpo[9])) return false;
+    if (resto !== parseInt(limpo[9], 10)) return false;
 
     soma = 0;
-    for (let i = 0; i < 10; i++) soma += parseInt(limpo[i]) * (11 - i);
+    for (let i = 0; i < 10; i++) soma += parseInt(limpo[i], 10) * (11 - i);
     resto = (soma * 10) % 11;
     if (resto === 10) resto = 0;
-    return resto === parseInt(limpo[10]);
+    return resto === parseInt(limpo[10], 10);
 }
 
-// O QUE: Valida formato de e-mail com regex (nivel mais basico).
-// PORQUÊ: Evita cadastro de emails invalidos no formulario de criacao de usuario.
-// DEMO (mock): Apenas verifica presenca de @ e dominio; sem validacao DNS.
-// TODO [INTEGRAÇÃO SUPABASE - DB SQL] (tabela users + endpoint + bcrypt/LGPD):
-//   Validacao server-side com biblioteca (ex: validator.js) + envio de email
-//   de confirmacao para verificar titularidade.
 function validarEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// O QUE: Valida politica de senha forte (8+ chars, 1 maiuscula, 1 numero, 1 especial).
-// PORQUÊ: Garante seguranca minima para contas empresariais.
-// DEMO (mock): Regex local; no backend usaria mesma regra antes de bcrypt.hash().
-// TODO [INTEGRAÇÃO SUPABASE - DB SQL] (tabela users + endpoint + bcrypt/LGPD):
-//   Aplicar mesma regra no backend antes de armazenar com bcrypt.
-//   Historico de ultimas N senhas para evitar reutilizacao.
-//   LGPD: senha nunca aparece em logs ou mensagens de erro.
 function validarSenhaForte(senha) {
     const tem8Chars = senha.length >= 8;
     const temMaiuscula = /[A-Z]/.test(senha);
     const temNumero = /[0-9]/.test(senha);
     const temEspecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(senha);
     return tem8Chars && temMaiuscula && temNumero && temEspecial;
+}
+
+function gerarIniciaisNome(nome) {
+    const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+    if (!partes.length) return 'DV';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
 
 function realizarLogin(userObj, role) {
@@ -506,6 +497,8 @@ function realizarLogin(userObj, role) {
     document.getElementById('header-user-name').innerText = userObj.nome;
     document.getElementById('header-user-role').innerText = 'Profissão: ' + formatarCargo(userObj.profissao || userObj.role);
     document.getElementById('current-user-role-label').innerText = formatarCargo(role);
+    const avatar = document.getElementById('user-avatar');
+    if (avatar) avatar.innerText = gerarIniciaisNome(userObj.nome);
 
     atualizarPermissoesNavegacao();
 
@@ -514,11 +507,11 @@ function realizarLogin(userObj, role) {
 }
 
 async function handleLogout() {
-    if (MODO_AUTENTICACAO === 'supabase') {
+    if (MODO_AUTENTICACAO === 'supabase' || MODO_DADOS === 'demo') {
         try {
             const { error } = await obterClienteSupabaseAuth().auth.signOut();
             if (error) {
-                console.error("Falha ao encerrar sessão no Supabase Auth.", error);
+                console.error("Falha ao encerrar sessão.", error);
                 showToast("Não foi possível encerrar a sessão. Tente novamente.", "error");
                 return;
             }
@@ -539,7 +532,11 @@ async function handleLogout() {
         sugestoesLogin.innerHTML = '';
     }
     const statusAcessoTeste = document.getElementById('acessos-teste-status');
-    if (statusAcessoTeste) statusAcessoTeste.textContent = 'Toque em um perfil para preencher usuário e senha.';
+    if (statusAcessoTeste) {
+        statusAcessoTeste.textContent = MODO_DADOS === 'demo'
+            ? 'Toque em um cartão acima para entrar diretamente no perfil escolhido.'
+            : 'Toque em um perfil para preencher usuário e senha.';
+    }
     document.getElementById('login-screen').classList.remove('hidden');
     showToast("Você saiu do sistema.");
 }
@@ -554,19 +551,18 @@ function showToast(mensagem, tipo) {
 
     const toast = document.createElement('div');
 
-    let bgClass = "bg-slate-900 border-brand-lime/40 text-slate-100";
-    let icon = "<i data-lucide='check-circle-2' class='w-4 h-4 text-brand-lime shrink-0'></i>";
+    let icon = "<i data-lucide='check-circle-2' class='w-4 h-4 text-teal-clinical shrink-0'></i>";
+    let borderExtra = "border-clinical";
     if (tipo === 'error') {
-        bgClass = "bg-slate-900 border-rose-500/40 text-slate-100";
-        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-rose-400 shrink-0'></i>";
-    }
-    if (tipo === 'aviso') {
-        bgClass = "bg-slate-900 border-amber-400/60 text-slate-100";
-        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-amber-400 shrink-0'></i>";
+        borderExtra = "border-rose-300";
+        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-rose-600 shrink-0'></i>";
+    } else if (tipo === 'aviso') {
+        borderExtra = "border-amber-300";
+        icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-amber-600 shrink-0'></i>";
     }
 
-    toast.className = "flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl pointer-events-auto transition-all duration-300 transform translate-y-5 opacity-0 " + bgClass;
-    toast.innerHTML = icon + " <span class='text-xs font-semibold'>" + escaparHtml(mensagem) + "</span>";
+    toast.className = "surface-card flex items-center gap-3 px-4 py-3 rounded-2xl pointer-events-auto transition-all duration-300 transform translate-y-5 opacity-0 " + borderExtra;
+    toast.innerHTML = icon + " <span class='text-xs font-semibold text-clinical-primary'>" + escaparHtml(mensagem) + "</span>";
     container.appendChild(toast);
     lucide.createIcons();
     setTimeout(() => toast.classList.remove('translate-y-5', 'opacity-0'), 10);
@@ -577,46 +573,56 @@ function showToast(mensagem, tipo) {
 }
 
 // ==========================================================
-// SEÇÃO 5: NAVEGAÇÃO E TABS
+// SEÇÃO 5: NAVEGAÇÃO, SIDEBAR E TABS
 // ==========================================================
 
+function alternarSidebarMobile() {
+    const sidebar = document.getElementById('app-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!sidebar) return;
+    const fechada = sidebar.classList.contains('-translate-x-full');
+    sidebar.classList.toggle('-translate-x-full', !fechada);
+    if (backdrop) backdrop.classList.toggle('hidden', !fechada);
+}
+
+function fecharSidebarMobile() {
+    const sidebar = document.getElementById('app-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (sidebar && !sidebar.classList.contains('-translate-x-full')) {
+        sidebar.classList.add('-translate-x-full');
+    }
+    if (backdrop) backdrop.classList.add('hidden');
+}
+
 function atualizarPermissoesNavegacao() {
-    // Admin assume todas as funções que eram do gestor (acesso irrestrito via '*')
     const podeUsuarios = (currentRole === 'admin');
     const podeRelatorios = (currentRole === 'admin');
-    const podeClinica = (currentRole === 'admin' || currentRole === 'veterinario'); // Funcionário sem modo clínico (decisão 2026-09-25)
+    const podeClinica = (currentRole === 'admin' || currentRole === 'veterinario');
     const podeClientes = (currentRole === 'admin' || currentRole === 'funcionario');
     const podeDashboard = (currentRole === 'admin' || currentRole === 'veterinario');
 
-    // Abas de navegação
     toggleEl('nav-usuarios', podeUsuarios);
     toggleEl('nav-relatorios', podeRelatorios);
     toggleEl('nav-clinica', podeClinica);
     toggleEl('nav-clientes', podeClientes);
     toggleEl('nav-dashboard', podeDashboard);
 
-    // Header: Alterar horário de funcionamento (Admin)
     toggleEl('horario-restricao-control', temPermissao('horario_alterar'));
-
-    // Dashboard: Gerar Relatórios (Veterinário, Funcionário, Admin)
     toggleEl('btn-gerar-relatorios-dashboard', temPermissao('relatorios_gerar'));
 
-    // Agendamentos: "Agendar Vacinação" p/ quem tem vacinacao_agendar (admin via '*', veterinário); "Agendar" exige consulta_agendar
+    const podeAgendar = temPermissao('consulta_agendar') || temPermissao('vacinacao_agendar');
+    toggleEl('btn-header-novo-agendamento', podeAgendar);
     toggleEl('btn-solicitar-vacinacao', temPermissao('vacinacao_agendar'));
     toggleEl('btn-agendar-consulta', temPermissao('consulta_agendar'));
 
-    // Tutores & Pets: Novo Tutor (Funcionário/Admin) e Novo Pet (só Admin)
     toggleEl('btn-novo-tutor', temPermissao('tutor_incluir'));
     toggleEl('btn-novo-pet', temPermissao('pet_incluir'));
 
-    // Módulo Clínico: só quem cria/edita documentos vê o formulário e os botões de "Incluir"
     const podeCriarClinico = temPermissao('clinica_criar');
     toggleEl('clinica-form-coluna', podeCriarClinico);
     document.querySelectorAll('.btn-incluir-doc-clinico').forEach(btn => {
         btn.classList.toggle('hidden', !podeCriarClinico);
     });
-    // Visões restritas de catálogos: tipos de vacina = admin/vet; tipos de raça = admin/funcionário.
-    // (Admin cobre via '*' — paridade: tudo que os demais podem, o admin também pode.)
     toggleEl('tipos-vacina-card-func', temPermissao('vacina_tipos_criar'));
     toggleEl('racas-card-gerenciar', temPermissao('raca_tipos_criar'));
     const colunaTimeline = document.getElementById('clinica-timeline-coluna');
@@ -625,7 +631,6 @@ function atualizarPermissoesNavegacao() {
         colunaTimeline.classList.toggle('lg:col-span-3', !podeCriarClinico);
     }
 
-    // Reaplica as regras em conteúdos já renderizados dinamicamente
     renderizarAgendamentos();
     renderizarTutores();
     renderizarHistoricoClinico();
@@ -635,6 +640,15 @@ function toggleEl(id, mostrar) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('hidden', !mostrar);
 }
+
+const TITULOS_ABAS = {
+    dashboard: 'Dashboard & KPIs',
+    agendamentos: 'Agenda & Atendimentos',
+    clientes: 'Tutores & Pets',
+    clinica: 'Módulo Clínico',
+    relatorios: 'Central de Relatórios',
+    usuarios: 'Usuários & Permissões'
+};
 
 function switchTab(tabId) {
     if (tabId === 'usuarios' && currentRole !== 'admin') {
@@ -660,8 +674,7 @@ function switchTab(tabId) {
 
     document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
     document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-slate-900', 'text-white');
-        btn.classList.add('text-slate-400');
+        btn.classList.remove('sidebar-link-active');
     });
 
     const targetTab = document.getElementById("tab-" + tabId);
@@ -669,9 +682,13 @@ function switchTab(tabId) {
 
     const activeBtn = document.getElementById("nav-" + tabId);
     if (activeBtn) {
-        activeBtn.classList.add('bg-slate-900', 'text-white');
-        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('sidebar-link-active');
     }
+
+    const pageTitle = document.getElementById('page-title');
+    if (pageTitle) pageTitle.textContent = TITULOS_ABAS[tabId] || 'Painel de Gestão';
+
+    fecharSidebarMobile();
 
     if (tabId === 'dashboard') {
         atualizarDashboardPorPerfil();
@@ -700,6 +717,22 @@ function alterarRestricaoHoraria() {
 // SEÇÃO 6: AGENDAMENTOS
 // ==========================================================
 
+function classeCategoriaServico(servico) {
+    const texto = String(servico || '');
+    if (/vacin/i.test(texto)) return 'badge-vacina';
+    if (/banho|tosa/i.test(texto)) return 'badge-banho';
+    if (/exame|cirurg|ultras|hemograma|raio/i.test(texto)) return 'badge-exame';
+    return 'badge-consulta';
+}
+
+function rotuloCategoriaServico(servico) {
+    const texto = String(servico || '');
+    if (/vacin/i.test(texto)) return 'Vacina';
+    if (/banho|tosa/i.test(texto)) return 'Banho & Tosa';
+    if (/exame|cirurg|ultras|hemograma|raio/i.test(texto)) return 'Exame / Cirurgia';
+    return 'Consulta';
+}
+
 function renderizarAgendamentos() {
     const bodyA = document.getElementById('agendamentos-table-body');
     const bodyE = document.getElementById('expirados-table-body');
@@ -707,19 +740,20 @@ function renderizarAgendamentos() {
     bodyA.innerHTML = '';
     bodyE.innerHTML = '';
 
-    // Ativos em cima e histórico abaixo, com os mais recentes primeiro.
     const porStatus = (a) => filtroAgendamentosStatus === 'todos' || a.status === filtroAgendamentosStatus;
     const ord = (x, y) => String(x.data + x.hora).localeCompare(String(y.data + y.hora));
     const ativos = agendamentos.filter(a => !agExpirado(a) && porStatus(a)).sort(ord);
     const expirados = agendamentos.filter(a => agExpirado(a) && porStatus(a)).sort((x, y) => ord(y, x));
 
     ativos.forEach(a => { bodyA.innerHTML += linhaAgendamento(a, false); });
+    if (ativos.length === 0) {
+        bodyA.innerHTML = `<tr><td colspan='6' class='py-8 px-6 text-center text-clinical-muted italic text-xs'>Nenhum compromisso ativo encontrado para o filtro selecionado.</td></tr>`;
+    }
 
     const limite7d = isoDeslocado(-7);
     const mesAtual = hojeISO().slice(0, 7);
     let grupoAtual = '';
     let listaExpirados = expirados;
-    // Pesquisa por mês/ano mostra resultados direto (colapsado ou não).
     if (pesquisaMesExpirados) {
         listaExpirados = expirados.filter(a => (a.data || '').slice(0, 7) === pesquisaMesExpirados);
     } else if (!expiradosExpandido) {
@@ -731,10 +765,13 @@ function renderizarAgendamentos() {
         const grupo = grupoExpirado(a.data, limite7d, mesAtual);
         if (grupo !== grupoAtual) {
             grupoAtual = grupo;
-            bodyE.innerHTML += `<tr class='bg-slate-900/60'><td colspan='6' class='py-2 px-6 text-[11px] font-black uppercase tracking-wider text-slate-400'>${grupo}</td></tr>`;
+            bodyE.innerHTML += `<tr class='table-head-clinical'><td colspan='6' class='py-2 px-5 text-[10px] font-bold uppercase tracking-wider'>${grupo}</td></tr>`;
         }
         bodyE.innerHTML += linhaAgendamento(a, true);
     });
+    if (listaExpirados.length === 0) {
+        bodyE.innerHTML = `<tr><td colspan='6' class='py-8 px-6 text-center text-clinical-muted italic text-xs'>Nenhum registro no histórico para o filtro selecionado.</td></tr>`;
+    }
 
     document.getElementById('agendamento-counter').innerText = "Exibindo " + ativos.length + " compromissos";
     const totalExp = expirados.length;
@@ -756,14 +793,11 @@ function renderizarAgendamentos() {
     if (consultasChartRef && currentRole === 'veterinario') inicializarConsultasChart();
 }
 
-// O QUE: Expande/recolhe o histórico de Expirados.
 function alternarExpiradosExpandido() {
     expiradosExpandido = !expiradosExpandido;
     renderizarAgendamentos();
 }
 
-// O QUE: Pesquisa Expirados por mês/ano via seleção (só leitura — funcionário também pesquisa).
-// PORQUÊ: <input type=month> não abre seleção em todos os navegadores — selects funcionam sempre.
 function inicializarPesquisaMes() {
     const selM = document.getElementById('pesquisa-mes-sel');
     const selA = document.getElementById('pesquisa-ano-sel');
@@ -796,21 +830,23 @@ function limparPesquisaMesExpirados() {
     renderizarAgendamentos();
 }
 
-// O QUE: Linha da tabela de agendamentos (usada nas duas seções: Ativos e Expirados).
 function linhaAgendamento(a, expirado) {
     const pet = pets.find(p => p.id === a.petId);
     const tutor = tutores.find(t => t.cpf === a.tutorCpf);
 
     let badge = "";
     if (a.status === 'confirmado') {
-        badge = "<span class='bg-brand-lime/10 text-brand-lime border border-brand-lime/20 text-xs font-bold px-2.5 py-1 rounded-full'>Confirmado</span>";
+        badge = "<span class='badge-status-confirmado text-[11px] font-bold px-2.5 py-1 rounded-full inline-block'>Confirmado</span>";
     } else if (a.status === 'cancelado') {
-        badge = "<span class='bg-red-950/40 text-rose-400 border border-rose-800/40 text-xs font-bold px-2.5 py-1 rounded-full'>Cancelado</span>";
+        badge = "<span class='badge-status-cancelado text-[11px] font-bold px-2.5 py-1 rounded-full inline-block'>Cancelado</span>";
     } else if (a.status === 'concluido') {
-        badge = "<span class='bg-brand-blue/10 text-brand-blue border border-brand-blue/20 text-xs font-bold px-2.5 py-1 rounded-full'>Concluído</span>";
+        badge = "<span class='badge-status-concluido text-[11px] font-bold px-2.5 py-1 rounded-full inline-block'>Concluído</span>";
     } else {
-        badge = "<span class='bg-brand-yellow/10 text-brand-yellow border border-brand-yellow/20 text-xs font-bold px-2.5 py-1 rounded-full'>Pendente</span>";
+        badge = "<span class='badge-status-pendente text-[11px] font-bold px-2.5 py-1 rounded-full inline-block'>Pendente</span>";
     }
+
+    const catClass = classeCategoriaServico(a.servico);
+    const catLabel = rotuloCategoriaServico(a.servico);
 
     const ehVacinacao = /vacin/i.test(a.servico);
     const permAgendar = ehVacinacao ? 'vacinacao_agendar' : 'consulta_agendar';
@@ -819,62 +855,63 @@ function linhaAgendamento(a, expirado) {
     const permConfirmar = ehVacinacao ? 'vacinacao_confirmar' : 'consulta_confirmar';
 
     const btnRegistrarValor = temPermissao('valores_registrar')
-        ? `<button onclick="abrirModalRegistrarValor('${a.id}', ${a.valor})" class='ml-2 text-[10px] text-brand-lime hover:underline'>[Registrar Valor]</button>`
+        ? `<button onclick="abrirModalRegistrarValor('${a.id}', ${a.valor})" class='ml-2 text-[10px] font-bold text-teal-clinical hover:underline'>[Editar valor]</button>`
         : '';
     const btnEditar = temPermissao(permEditar)
-        ? `<button onclick="editarAgendamentoPrompt('${a.id}')" class='text-brand-blue hover:opacity-80 font-bold text-xs bg-brand-blue/10 px-2 py-1 rounded-lg'>Editar</button>` : '';
+        ? `<button onclick="editarAgendamentoPrompt('${a.id}')" class='btn-secondary font-bold text-[11px] px-2.5 py-1 rounded-lg'>Editar</button>` : '';
     let acoes = '';
     if (expirado) {
         if (a.status === 'concluido') {
-            // Concluído: marcar nova consulta (novo agendamento com mesmos dados).
             acoes = temPermissao(permAgendar)
-                ? `<button onclick="marcarNovaConsulta('${a.id}')" class='text-brand-lime hover:opacity-80 font-bold text-xs bg-brand-lime/10 px-2 py-1 rounded-lg'>Nova consulta</button>` : '';
+                ? `<button onclick="marcarNovaConsulta('${a.id}')" class='badge-consulta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Nova consulta</button>` : '';
         } else if (a.status === 'cancelado') {
             acoes = temPermissao(permEditar)
-                ? `<button onclick="remarcarAgendamento('${a.id}')" class='text-brand-lime hover:opacity-80 font-bold text-xs bg-brand-lime/10 px-2 py-1 rounded-lg'>Remarcar</button>` : '';
+                ? `<button onclick="remarcarAgendamento('${a.id}')" class='badge-consulta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Remarcar</button>` : '';
         } else {
-            // Pendente/confirmado vencido: pode cancelar ou remarcar (Editar também permite).
             const btnRemarcar = temPermissao(permEditar)
-                ? `<button onclick="remarcarAgendamento('${a.id}')" class='text-brand-lime hover:opacity-80 font-bold text-xs bg-brand-lime/10 px-2 py-1 rounded-lg'>Remarcar</button>` : '';
+                ? `<button onclick="remarcarAgendamento('${a.id}')" class='badge-consulta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Remarcar</button>` : '';
             const btnCancelar = temPermissao(permCancelar)
-                ? `<button onclick="alterarStatusAgendamento('${a.id}', 'cancelado')" class='text-rose-400 hover:opacity-80 font-bold text-xs bg-rose-500/10 px-2 py-1 rounded-lg'>Cancelar</button>` : '';
+                ? `<button onclick="alterarStatusAgendamento('${a.id}', 'cancelado')" class='badge-alerta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Cancelar</button>` : '';
             acoes = btnRemarcar + btnEditar + btnCancelar;
         }
     } else {
         const btnConfirmar = (a.status !== 'confirmado' && a.status !== 'concluido' && temPermissao(permConfirmar))
-            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'confirmado')" class='text-brand-lime hover:opacity-80 font-bold text-xs bg-brand-lime/10 px-2 py-1 rounded-lg'>Confirmar</button>` : '';
+            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'confirmado')" class='badge-consulta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Confirmar</button>` : '';
         const btnConcluir = (a.status !== 'concluido' && temPermissao(permConfirmar))
-            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'concluido')" class='text-brand-blue hover:opacity-80 font-bold text-xs bg-brand-blue/10 px-2 py-1 rounded-lg'>Concluir</button>` : '';
+            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'concluido')" class='badge-vacina font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Concluir</button>` : '';
         const btnCancelar = (a.status !== 'cancelado' && a.status !== 'concluido' && temPermissao(permCancelar))
-            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'cancelado')" class='text-rose-400 hover:opacity-80 font-bold text-xs bg-rose-500/10 px-2 py-1 rounded-lg'>Cancelar</button>` : '';
+            ? `<button onclick="alterarStatusAgendamento('${a.id}', 'cancelado')" class='badge-alerta font-bold text-[11px] px-2.5 py-1 rounded-lg hover:opacity-80'>Cancelar</button>` : '';
         acoes = btnConfirmar + btnConcluir + btnEditar + btnCancelar;
     }
 
     return `
-        <tr class='hover:bg-slate-900/60 transition-all border-b border-slate-800/50'>
-            <td class='py-4 px-6'>
-                <div class='font-bold text-slate-200'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
-                <div class='text-xs text-slate-500'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
+        <tr class='table-row-clinical'>
+            <td class='py-3.5 px-5'>
+                <div class='font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
+                <div class='text-[11px] text-clinical-muted'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
             </td>
-            <td class='py-4 px-6 text-slate-300 font-semibold'>${escaparHtml(a.servico)}${/vacin/i.test(a.servico) && a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</td>
-            <td class='py-4 px-6 text-slate-300'>
-                <div>${escaparHtml(a.data)}</div>
-                <div class='text-xs text-brand-pink font-bold'>${escaparHtml(a.hora)}</div>
+            <td class='py-3.5 px-5'>
+                <span class='${catClass} text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mb-1'>${catLabel}</span>
+                <div class='text-clinical-secondary font-semibold'>${escaparHtml(a.servico)}${/vacin/i.test(a.servico) && a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</div>
             </td>
-            <td class='py-4 px-6 font-bold text-slate-200'>
+            <td class='py-3.5 px-5 tabular-nums'>
+                <div class='text-clinical-secondary font-medium'>${escaparHtml(a.data)}</div>
+                <div class='text-xs text-teal-clinical font-bold'>${escaparHtml(a.hora)}</div>
+            </td>
+            <td class='py-3.5 px-5 font-bold text-clinical-primary tabular-nums'>
                 <span>R$ ${a.valor.toFixed(2)}</span>
                 ${btnRegistrarValor}
             </td>
-            <td class='py-4 px-6'>${badge}</td>
-            <td class='py-4 px-6 text-right space-x-1.5'>
-                ${acoes}
-                ${!acoes ? `<span class='text-slate-600 text-[11px] italic'>Sem ações disponíveis</span>` : ''}
+            <td class='py-3.5 px-5'>${badge}</td>
+            <td class='py-3.5 px-5 text-right'>
+                <div class='inline-flex items-center justify-end gap-1.5 flex-wrap'>
+                    ${acoes || `<span class='text-clinical-muted text-[11px] italic'>Somente leitura</span>`}
+                </div>
             </td>
         </tr>
     `;
 }
 
-// O QUE: Novo agendamento a partir de um concluído (mesmos pet/tutor/serviço, data em aberto).
 function marcarNovaConsulta(id) {
     const ag = agendamentos.find(a => a.id === id);
     if (!ag) return;
@@ -884,7 +921,6 @@ function marcarNovaConsulta(id) {
         return;
     }
     abrirModalAgendamento();
-    // Título acompanha o serviço de origem: vacinação → "Agendar Vacinação".
     document.getElementById('modal-agendamento-titulo').innerText = /vacin/i.test(ag.servico || '') ? "Agendar Vacinação" : "Agendar Consulta";
     document.getElementById('agend-tutor-select').value = ag.tutorCpf;
     popularPetsDoTutor();
@@ -904,14 +940,11 @@ function abrirModalSolicitarAgendamento(tipoServico) {
         return;
     }
     abrirModalAgendamento();
-    // Título dinâmico: vacinação abre como "Agendar Vacinação", não "Agendar Consulta".
     document.getElementById('modal-agendamento-titulo').innerText = "Agendar Vacinação";
     document.getElementById('agend-tipo').value = tipoServico;
     atualizarVisibilidadeVacinaAg();
 }
 
-// O QUE: Preenche o select de tipos de vacina do agendamento.
-// PORQUÊ: Vacinação exige informar o tipo (lê tiposVacina mutável — CRUD do funcionário).
 function popularVacinaTiposAg(selecionado) {
     const select = document.getElementById('agend-vacina-tipo');
     if (!select) return;
@@ -921,7 +954,6 @@ function popularVacinaTiposAg(selecionado) {
     });
 }
 
-// O QUE: Exibe o campo de tipo de vacina só quando o serviço é vacinação (+ campo novo-tipo se "Outro").
 function atualizarVisibilidadeVacinaAg() {
     const servico = document.getElementById('agend-tipo').value || '';
     const bloco = document.getElementById('agend-vacina-bloco');
@@ -1007,17 +1039,29 @@ async function alterarStatusAgendamento(id, status) {
 
 function filtrarAgendamentos(status) {
     filtroAgendamentosStatus = status;
+    const mapa = {
+        todos: 'filter-all',
+        pendente: 'filter-pendente',
+        confirmado: 'filter-confirmado',
+        concluido: 'filter-concluido',
+        cancelado: 'filter-cancelado'
+    };
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('pill-filter-active', 'font-bold');
+        btn.classList.add('font-semibold');
+    });
+    const ativo = document.getElementById(mapa[status] || 'filter-all');
+    if (ativo) {
+        ativo.classList.add('pill-filter-active', 'font-bold');
+        ativo.classList.remove('font-semibold');
+    }
     renderizarAgendamentos();
 }
 
-// O QUE: Seções Ativos × Expirados da aba Agendamentos (uma abaixo da outra).
-// PORQUÊ: Vencidos/cancelados/concluídos ficam no histórico abaixo; remarcar volta como pendente.
-// TODO [INTEGRAÇÃO SUPABASE]: filtrar por `data` + `status` no backend.
-function hojeISO() { return new Date().toISOString().slice(0, 10); }
+function hojeISO() { return dataLocalISO(new Date()); }
 function agVencido(a) { return (a.data || '') < hojeISO() && (a.status === 'pendente' || a.status === 'confirmado'); }
 function agExpirado(a) { return agVencido(a) || a.status === 'cancelado' || a.status === 'concluido'; }
 
-// O QUE: Agrupa o histórico recente, concluídos e datas futuras de forma identificável.
 const MESES_PT = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 function nomeMesAno(dataISO) {
     const ano = dataISO.slice(0, 4);
@@ -1031,7 +1075,6 @@ function grupoExpirado(data, limite7d, mesAtual) {
     return nomeMesAno(data || '');
 }
 
-// O QUE: Reabre o agendamento expirado para nova data (volta como pendente → "sobe").
 function remarcarAgendamento(id) {
     const ag = agendamentos.find(a => a.id === id);
     if (!ag) return;
@@ -1056,10 +1099,6 @@ function remarcarAgendamento(id) {
     remarcandoAgendamento = true;
 }
 
-// O QUE: Preenche um select de tutores apenas com tutores ativos.
-// PORQUÊ: centraliza o filtro de arquivados (agendamento, pet e clínico)
-//         e avisa quando todos estão arquivados, em vez de deixar select vazio.
-// Retorna a lista de tutores ativos (vazia = nenhum disponível).
 function preencherSelectTutores(select, placeholder) {
     const ativos = RegrasTutor.tutoresSelecionaveis(tutores);
     if (ativos.length === 0) {
@@ -1081,7 +1120,6 @@ function abrirModalAgendamento() {
     if (tutoresAtivos.length === 0) showToast("Nenhum tutor ativo: cadastre ou restaure um tutor.", "error");
     popularPetsDoTutor();
 
-    // Reseta o formulário para modo "novo agendamento"
     document.getElementById('edit-agend-id').value = '';
     remarcandoAgendamento = false;
     document.getElementById('modal-agendamento-titulo').innerText = 'Agendar Consulta';
@@ -1090,7 +1128,7 @@ function abrirModalAgendamento() {
     document.getElementById('agend-vacina-novo-nome').value = '';
     atualizarVisibilidadeVacinaAg();
     document.getElementById('agend-valor').value = '';
-    document.getElementById('agend-data').value = '';
+    document.getElementById('agend-data').value = hojeISO();
     document.getElementById('agend-hora').value = '';
 
     document.getElementById('modal-agendamento').classList.remove('hidden');
@@ -1132,7 +1170,6 @@ async function salvarAgendamento(e) {
         showToast("Informe o tipo de vacinação.", "error");
         return;
     }
-    // Quick-add: cria o tipo no catálogo antes de salvar a vacinação.
     if (ehVacinacao && vacinaTipo === 'Outro') {
         const novo = (document.getElementById('agend-vacina-novo-nome').value || '').trim();
         if (novo) {
@@ -1219,7 +1256,6 @@ async function salvarAgendamento(e) {
 // SEÇÃO 7: TUTORES & PETS
 // ==========================================================
 
-// O QUE: Estado da lista de tutores (mostrar ou ocultar arquivados).
 let mostrarTutoresArquivados = false;
 
 function renderizarTutores() {
@@ -1238,7 +1274,7 @@ function renderizarTutores() {
     }
 
     if (visiveis.length === 0) {
-        grid.innerHTML = `<p class="text-xs text-slate-500 italic">${arquivados ? 'Nenhum tutor ativo — use "Mostrar arquivados".' : 'Nenhum tutor cadastrado.'}</p>`;
+        grid.innerHTML = `<p class="text-xs text-clinical-muted italic">${arquivados ? 'Nenhum tutor ativo — use "Mostrar arquivados".' : 'Nenhum tutor cadastrado.'}</p>`;
         lucide.createIcons();
         return;
     }
@@ -1249,52 +1285,55 @@ function renderizarTutores() {
         let petsHTML = '';
 
         const btnEditarTutor = temPermissao('tutor_editar')
-            ? `<button onclick="abrirModalEditarTutor('${t.cpf}')" class='text-[10px] text-brand-blue font-bold hover:underline flex items-center gap-1'>
+            ? `<button onclick="abrirModalEditarTutor('${t.cpf}')" class='text-[11px] text-teal-clinical font-bold hover:underline flex items-center gap-1'>
                         <i data-lucide='edit-3' class='w-3 h-3'></i> Editar Tutor
                     </button>` : '';
         const btnArquivar = (!arquivado && temPermissao('tutor_arquivar'))
-            ? `<button onclick="arquivarTutor('${t.cpf}')" class='text-[10px] text-amber-400 font-bold hover:underline'>Arquivar</button>` : '';
+            ? `<button onclick="arquivarTutor('${t.cpf}')" class='text-[11px] text-amber-600 font-bold hover:underline'>Arquivar</button>` : '';
         const btnRestaurar = (arquivado && temPermissao('tutor_arquivar'))
-            ? `<button onclick="restaurarTutor('${t.cpf}')" class='text-[10px] text-brand-lime font-bold hover:underline'>Restaurar</button>` : '';
+            ? `<button onclick="restaurarTutor('${t.cpf}')" class='text-[11px] text-teal-clinical font-bold hover:underline'>Restaurar</button>` : '';
         const btnExcluirTutor = (arquivado && temPermissao('tutor_excluir'))
-            ? `<button onclick="excluirTutorDefinitivo('${t.cpf}')" class='text-[10px] text-rose-400 font-bold hover:underline'>Excluir definitivo</button>` : '';
+            ? `<button onclick="excluirTutorDefinitivo('${t.cpf}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir definitivo</button>` : '';
         const seloArquivado = arquivado
-            ? `<span class='text-[9px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30'>Arquivado</span>` : '';
+            ? `<span class='badge-banho text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full'>Arquivado</span>` : '';
 
         petsDoTutor.forEach(p => {
             const btnEditarPet = temPermissao('pet_editar')
-                ? `<button onclick="abrirModalEditarPet('${p.id}')" class='text-[10px] text-brand-blue font-bold hover:underline flex items-center gap-1'>
+                ? `<button onclick="abrirModalEditarPet('${p.id}')" class='text-[11px] text-teal-clinical font-bold hover:underline flex items-center gap-1'>
                             <i data-lucide='edit-3' class='w-3 h-3'></i> Editar Pet
                         </button>` : '';
+            const badgeEspecie = p.especie === 'Felino' ? 'badge-exame' : 'badge-consulta';
             petsHTML += `
-                <div class='bg-slate-950 border border-slate-800 p-3.5 rounded-xl space-y-2'>
+                <div class='surface-muted p-3.5 rounded-xl space-y-1.5'>
                     <div class='flex justify-between items-center'>
-                        <span class='text-[10px] font-black uppercase text-brand-lime'>${escaparHtml(p.especie)}</span>
+                        <span class='${badgeEspecie} text-[10px] font-bold uppercase px-2 py-0.5 rounded-full'>${escaparHtml(p.especie)}</span>
                         ${btnEditarPet}
                     </div>
-                    <h5 class='font-bold text-slate-100 text-sm flex items-center gap-1.5'>
-                        <i data-lucide='paw-print' class='w-4 h-4 text-brand-lime'></i> ${escaparHtml(p.nome)}
+                    <h5 class='font-bold text-clinical-primary text-sm flex items-center gap-1.5 pt-0.5'>
+                        <i data-lucide='paw-print' class='w-3.5 h-3.5 text-teal-clinical'></i> ${escaparHtml(p.nome)}
                     </h5>
-                    <p class='text-xs text-slate-400 font-semibold'>${escaparHtml(p.raca)}${p.sexo ? ' · ' + escaparHtml(p.sexo) : ''}${p.peso ? ' · ' + escaparHtml(p.peso) + ' kg' : ''}</p>
+                    <p class='text-xs text-clinical-secondary font-medium tabular-nums'>${escaparHtml(p.raca)}${p.sexo ? ' · ' + escaparHtml(p.sexo) : ''}${p.peso ? ' · ' + escaparHtml(p.peso) + ' kg' : ''}</p>
+                    ${p.alergias && p.alergias !== 'Nenhuma conhecida' ? `<p class='text-[11px] text-rose-600 font-semibold'>Alergia: ${escaparHtml(p.alergias)}</p>` : ''}
                 </div>
             `;
         });
 
         grid.innerHTML += `
-            <div class='bg-slate-950 rounded-2xl border ${arquivado ? 'border-amber-500/30 opacity-80' : 'border-slate-850'} p-5 flex flex-col md:flex-row gap-4'>
-                <div class='md:w-1/3 space-y-2 border-b md:border-b-0 md:border-r border-slate-800 pb-4 md:pb-0 md:pr-4'>
+            <div class='surface-card rounded-2xl ${arquivado ? 'border-amber-300 opacity-85' : ''} p-5 flex flex-col md:flex-row gap-5'>
+                <div class='md:w-1/3 space-y-2 border-b md:border-b-0 md:border-r border-clinical pb-4 md:pb-0 md:pr-5'>
                     <div class='flex items-center justify-between gap-2'>
-                        <h4 class='font-bold text-slate-100 text-base flex items-center gap-2'>${escaparHtml(t.nome)} ${seloArquivado}</h4>
+                        <h4 class='font-extrabold text-clinical-primary text-base flex items-center gap-2 flex-wrap'>${escaparHtml(t.nome)} ${seloArquivado}</h4>
                     </div>
-                    <p class='text-xs text-slate-400'>CPF: ${escaparHtml(t.cpf)}</p>
-                    <p class='text-xs text-slate-400'>Tel: ${escaparHtml(t.tel)}</p>
-                    <p class='text-xs text-slate-400'>${escaparHtml(t.endereco)}</p>
-                    <div class='flex flex-wrap items-center gap-3 pt-1'>${btnEditarTutor}${btnArquivar}${btnRestaurar}${btnExcluirTutor}</div>
+                    <p class='text-xs text-clinical-secondary tabular-nums'>CPF: ${escaparHtml(t.cpf)}</p>
+                    <p class='text-xs text-clinical-secondary tabular-nums'>Tel: ${escaparHtml(t.tel)}</p>
+                    ${t.email ? `<p class='text-xs text-clinical-muted'>${escaparHtml(t.email)}</p>` : ''}
+                    ${t.endereco ? `<p class='text-xs text-clinical-muted'>${escaparHtml(t.endereco)}</p>` : ''}
+                    <div class='flex flex-wrap items-center gap-3 pt-1.5'>${btnEditarTutor}${btnArquivar}${btnRestaurar}${btnExcluirTutor}</div>
                 </div>
-                <div class='md:w-2/3 space-y-2'>
-                    <span class='text-xs font-bold text-slate-400 uppercase'>Pets Vinculados (${petsDoTutor.length})</span>
-                    <div class='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-                        ${petsHTML || '<p class="text-xs text-slate-500 italic">Nenhum pet cadastrado.</p>'}
+                <div class='md:w-2/3 space-y-2.5'>
+                    <span class='text-[11px] font-bold text-clinical-muted uppercase tracking-wider'>Pets Vinculados (${petsDoTutor.length})</span>
+                    <div class='grid grid-cols-1 sm:grid-cols-2 gap-2.5'>
+                        ${petsHTML || '<p class="text-xs text-clinical-muted italic">Nenhum pet cadastrado.</p>'}
                     </div>
                 </div>
             </div>
@@ -1303,15 +1342,11 @@ function renderizarTutores() {
     lucide.createIcons();
 }
 
-// O QUE: Alterna a exibição de tutores arquivados (soft delete).
 function alternarTutoresArquivados() {
     mostrarTutoresArquivados = !mostrarTutoresArquivados;
     renderizarTutores();
 }
 
-// O QUE: Arquiva o tutor — sai de agendamentos e novos vínculos, mantém histórico.
-// PORQUÊ: exclusão definitiva perderia pets/agenda/prontuário (LGPD/retenção).
-// REGRAS: RegrasTutor.podeArquivarTutor (sem agendamento pendente/confirmado).
 async function arquivarTutor(cpf) {
     if (!temPermissao('tutor_arquivar')) { showToast("Acesso restrito.", "error"); return; }
     const tutor = tutores.find(t => t.cpf === cpf);
@@ -1342,8 +1377,6 @@ async function restaurarTutor(cpf) {
     confirmarEscrita("Tutor restaurado");
 }
 
-// O QUE: Exclusão definitiva (irreversível) — arquivado e sem vínculos.
-// SEGURANÇA: confirmação digitando o CPF, além do confirm().
 async function excluirTutorDefinitivo(cpf) {
     if (!temPermissao('tutor_excluir')) { showToast("Acesso restrito.", "error"); return; }
     const tutor = tutores.find(t => t.cpf === cpf);
@@ -1365,8 +1398,6 @@ async function excluirTutorDefinitivo(cpf) {
 function abrirModalTutor() { document.getElementById('modal-tutor').classList.remove('hidden'); }
 function fecharModalTutor() { document.getElementById('modal-tutor').classList.add('hidden'); }
 
-// O QUE: Valida telefone com 11 dígitos (RF-02: DDD + 9 dígitos do celular).
-// PORQUÊ: RF-02 restante — garante cadastro com celular válido (só dígitos contam).
 function telefoneTem11Digitos(tel) {
     return (String(tel || '').replace(/\D/g, '')).length === 11;
 }
@@ -1481,7 +1512,6 @@ function abrirModalPet() {
 }
 function fecharModalPet() { document.getElementById('modal-pet').classList.add('hidden'); }
 
-// O QUE: Preenche raça conforme a espécie (selects do cadastro/edição de pet).
 function popularRacasPet(prefixo, selecionada) {
     const selEsp = document.getElementById(prefixo + 'pet-especie');
     const selRaca = document.getElementById(prefixo + 'pet-raca');
@@ -1503,15 +1533,14 @@ async function salvarPet(e) {
     const pesoRaw = (document.getElementById('pet-peso').value || '').trim();
     const comportamento = document.getElementById('pet-comportamento').value;
     const alergias = document.getElementById('pet-alergias').value;
-
-    // RF: peso opcional, mas se informado deve ser > 0.
+    if (!tutorCpf) { showToast("Selecione um tutor ativo.", "error"); return; }
+    if (!sexo) { showToast("Informe o sexo do pet.", "error"); return; }
     let peso = '';
     if (pesoRaw !== '') {
         peso = parseFloat(pesoRaw.replace(',', '.'));
         if (!(peso > 0)) { showToast("Peso deve ser maior que zero.", "error"); return; }
     }
 
-    // O trigger do banco também aplica o limite para escritas concorrentes.
     if (pets.filter(p => p.tutorCpf === tutorCpf).length >= 10) {
         showToast("Limite de 10 pets por tutor atingido.", "error");
         return;
@@ -1590,29 +1619,35 @@ function renderizarHistoricoClinico() {
     historicoClinico.forEach(h => {
         const pet = pets.find(p => p.id === h.petId);
         const tutor = tutores.find(t => t.cpf === (h.tutorCpf || (pet ? pet.tutorCpf : null)));
-        let tipoTagColor = "text-brand-lime";
+        let badgeClasse = "badge-consulta";
         let docLabel = "RECEITA";
-        if (h.tipo === 'vacina') { tipoTagColor = "text-brand-blue"; docLabel = "VACINA" + (h.vacinaTipo ? " — " + h.vacinaTipo.toUpperCase() : ""); }
+        if (h.tipo === 'vacina') {
+            badgeClasse = "badge-vacina";
+            docLabel = "VACINA" + (h.vacinaTipo ? " — " + h.vacinaTipo.toUpperCase() : "");
+        }
 
         const btnImprimir = temPermissao('clinica_imprimir')
-            ? `<button onclick="imprimirDocumentoGenerico('${h.id}')" class='text-[11px] text-brand-blue font-bold flex items-center gap-1 hover:underline'>
-                        <i data-lucide='printer' class='w-3 h-3'></i> Imprimir ${escaparHtml(docLabel)}
+            ? `<button onclick="imprimirDocumentoGenerico('${h.id}')" class='text-[11px] text-teal-clinical font-bold flex items-center gap-1 hover:underline'>
+                        <i data-lucide='printer' class='w-3.5 h-3.5'></i> Imprimir ${escaparHtml(docLabel)}
                     </button>` : `<span></span>`;
         const btnEditar = temPermissao('clinica_editar')
-            ? `<button onclick="editarDocumentoClinico('${h.id}')" class='text-[11px] text-brand-lime font-bold hover:underline'>Editar</button>` : '';
+            ? `<button onclick="editarDocumentoClinico('${h.id}')" class='text-[11px] text-clinical-secondary font-bold hover:underline'>Editar</button>` : '';
         const btnExcluir = temPermissao('clinica_excluir')
-            ? `<button onclick="excluirDocumentoClinico('${h.id}')" class='text-[11px] text-rose-400 font-bold hover:underline'>Excluir</button>` : '';
+            ? `<button onclick="excluirDocumentoClinico('${h.id}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : '';
 
         container.innerHTML += `
-            <div class='bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-2'>
-                <div class='flex items-center justify-between'>
-                    <span class='text-xs font-bold ${tipoTagColor} uppercase'>${escaparHtml(docLabel)} - ${escaparHtml(pet ? pet.nome : 'N/A')}${tutor ? ' · ' + escaparHtml(tutor.nome) : ''}</span>
-                    <span class='text-xs text-slate-400'>${escaparHtml(h.data)}</span>
+            <div class='surface-muted p-4 rounded-xl space-y-2.5'>
+                <div class='flex items-center justify-between gap-2 flex-wrap'>
+                    <div class='flex items-center gap-2 flex-wrap'>
+                        <span class='${badgeClasse} text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase'>${escaparHtml(docLabel)}</span>
+                        <span class='text-xs font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}${tutor ? ' · ' + escaparHtml(tutor.nome) : ''}</span>
+                    </div>
+                    <span class='text-xs text-clinical-muted font-medium tabular-nums'>${escaparHtml(h.data)}</span>
                 </div>
-                <p class='text-xs text-slate-200 leading-relaxed whitespace-pre-line'>${escaparHtml(h.detalhe)}</p>
-                <div class='flex items-center justify-between pt-1 border-t border-slate-800/60'>
+                <p class='text-xs text-clinical-secondary leading-relaxed whitespace-pre-line'>${escaparHtml(h.detalhe)}</p>
+                <div class='flex items-center justify-between pt-2 border-t border-clinical'>
                     ${btnImprimir}
-                    <div class='flex items-center gap-2'>
+                    <div class='flex items-center gap-3'>
                         ${btnEditar}${btnExcluir}
                     </div>
                 </div>
@@ -1634,7 +1669,6 @@ function atualizarLabelDocumento() {
     const label = document.getElementById('clinica-detalhe-label');
     if (tipo === 'receita') label.innerText = "Prescrição e Posologia de Medicamentos";
     else label.innerText = "Detalhamento / Vacina";
-    // Tipo de vacina só aparece no Registro de Imunização
     const bloco = document.getElementById('clinica-vacina-bloco');
     if (bloco) {
         bloco.classList.toggle('hidden', tipo !== 'vacina');
@@ -1642,7 +1676,6 @@ function atualizarLabelDocumento() {
     }
 }
 
-// O QUE: Preenche o select de tipos de vacina do form clínico (lê tiposVacina mutável).
 function popularVacinaTiposClinica(selecionado) {
     const select = document.getElementById('clinica-vacina-tipo');
     if (!select) return;
@@ -1652,9 +1685,6 @@ function popularVacinaTiposClinica(selecionado) {
     });
 }
 
-// O QUE: CRUD de tipos de vacina — admin e veterinário.
-// PORQUÊ: Reaproveita nome/estética do "Módulo clínico" em visão restrita (funcionário sem acesso).
-// Catálogo persistido em `vacina_tipos`.
 function renderizarTiposVacina() {
     const lista = document.getElementById('lista-tipos-vacina');
     if (!lista) return;
@@ -1665,11 +1695,11 @@ function renderizarTiposVacina() {
     lista.innerHTML = '';
     tiposVacina.forEach((t, idx) => {
         lista.innerHTML += `
-            <div class='flex items-center justify-between gap-2 bg-slate-900/80 px-3.5 py-2.5 rounded-xl border border-slate-800'>
-                <span class='text-xs font-bold text-slate-200'>${escaparHtml(t)}</span>
-                <div class='flex items-center gap-2 shrink-0'>
-                    ${temPermissao('vacina_tipos_editar') ? `<button onclick="editarTipoVacinaPrompt(${idx})" class='text-[11px] text-brand-blue font-bold hover:underline'>Editar</button>` : ''}
-                    ${temPermissao('vacina_tipos_excluir') ? `<button onclick="excluirTipoVacina(${idx})" class='text-[11px] text-rose-400 font-bold hover:underline'>Excluir</button>` : ''}
+            <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
+                <span class='text-xs font-bold text-clinical-primary'>${escaparHtml(t)}</span>
+                <div class='flex items-center gap-3 shrink-0'>
+                    ${temPermissao('vacina_tipos_editar') ? `<button onclick="editarTipoVacinaPrompt(${idx})" class='text-[11px] text-teal-clinical font-bold hover:underline'>Editar</button>` : ''}
+                    ${temPermissao('vacina_tipos_excluir') ? `<button onclick="excluirTipoVacina(${idx})" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -1690,7 +1720,6 @@ function abrirModalTiposVacina() {
 }
 function fecharModalTiposVacina() { document.getElementById('modal-tipos-vacina').classList.add('hidden'); }
 
-// O QUE: Alterna o form entre "Adicionar" e "Salvar alterações" (modo edição).
 function modoFormTipoVacina(edicao) {
     document.getElementById('modal-tipos-vacina-titulo').innerText = edicao ? "Editar Tipo de Vacina" : "Gerenciar Tipos de Vacina";
     document.getElementById('btn-salvar-tipo-vacina').innerText = edicao ? "Salvar alterações" : "Adicionar vacina";
@@ -1773,9 +1802,6 @@ async function excluirTipoVacina(idx) {
     confirmarEscrita("Tipo de vacina excluído");
 }
 
-// O QUE: CRUD de tipos de raça por espécie — funcionário e admin (como tipos de vacina).
-// PORQUÊ: Raça como lista de seleção precisa de catálogo gerenciável; vet só lista nos selects.
-// Catálogo persistido em `raca_tipos`.
 function renderizarTiposRaca() {
     const esp = document.getElementById('filtro-tipo-raca-especie')?.value || ESPECIES_PET[0];
     const lista = document.getElementById('lista-tipos-raca');
@@ -1787,11 +1813,11 @@ function renderizarTiposRaca() {
     lista.innerHTML = '';
     racas.forEach((r, idx) => {
         lista.innerHTML += `
-            <div class='flex items-center justify-between gap-2 bg-slate-900/80 px-3.5 py-2.5 rounded-xl border border-slate-800'>
-                <span class='text-xs font-bold text-slate-200'>${escaparHtml(r)}</span>
-                <div class='flex items-center gap-2 shrink-0'>
-                    ${temPermissao('raca_tipos_editar') ? `<button onclick="editarTipoRacaPrompt(${idx})" class='text-[11px] text-brand-blue font-bold hover:underline'>Editar</button>` : ''}
-                    ${temPermissao('raca_tipos_excluir') ? `<button onclick="excluirTipoRaca(${idx})" class='text-[11px] text-rose-400 font-bold hover:underline'>Excluir</button>` : ''}
+            <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
+                <span class='text-xs font-bold text-clinical-primary'>${escaparHtml(r)}</span>
+                <div class='flex items-center gap-3 shrink-0'>
+                    ${temPermissao('raca_tipos_editar') ? `<button onclick="editarTipoRacaPrompt(${idx})" class='text-[11px] text-teal-clinical font-bold hover:underline'>Editar</button>` : ''}
+                    ${temPermissao('raca_tipos_excluir') ? `<button onclick="excluirTipoRaca(${idx})" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -1820,7 +1846,6 @@ function abrirModalTiposRaca() {
 }
 function fecharModalTiposRaca() { document.getElementById('modal-tipos-raca').classList.add('hidden'); }
 
-// O QUE: Alterna o form entre "Adicionar" e "Salvar alterações" (modo edição).
 function modoFormTipoRaca(edicao) {
     document.getElementById('modal-tipos-raca-titulo').innerText = edicao ? "Editar Tipo de Raça" : "Gerenciar Tipos de Raça";
     document.getElementById('btn-salvar-tipo-raca').innerText = edicao ? "Salvar alterações" : "Adicionar raça";
@@ -2013,7 +2038,11 @@ async function lidarUploadAnexos(e) {
     }
 
     renderizarAnexos();
-    if (enviados) confirmarEscrita(`${enviados} documento(s) anexado(s) e salvo(s)`);
+    if (enviados) {
+        confirmarEscrita(MODO_DADOS === 'demo'
+            ? `${enviados} documento(s) anexado(s) localmente (modo demo)`
+            : `${enviados} documento(s) anexado(s) e salvo(s)`);
+    }
     if (falhas) showToast(`${falhas} arquivo(s) não foram anexados.`, "error");
 }
 
@@ -2022,7 +2051,7 @@ function renderizarAnexos() {
     if (!lista) return;
     document.getElementById('anexos-count').innerText = anexosClinicos.length + (anexosClinicos.length === 1 ? " arquivo" : " arquivos");
     if (!anexosClinicos.length) {
-        lista.innerHTML = '<p class="text-xs text-slate-500 italic">Nenhum documento anexado.</p>';
+        lista.innerHTML = '<p class="text-xs text-clinical-muted italic">Nenhum documento anexado.</p>';
         return;
     }
     lista.innerHTML = '';
@@ -2030,17 +2059,17 @@ function renderizarAnexos() {
         const pet = pets.find(p => p.id === a.petId);
         const tutor = tutores.find(t => t.cpf === a.tutorCpf);
         lista.innerHTML += `
-            <div class='flex items-center justify-between gap-2 bg-slate-900/80 px-3.5 py-2.5 rounded-xl border border-slate-800'>
+            <div class='surface-muted flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl'>
                 <div class='flex items-center gap-2.5 min-w-0'>
-                    <i data-lucide='paperclip' class='w-4 h-4 text-brand-blue shrink-0'></i>
+                    <i data-lucide='paperclip' class='w-4 h-4 text-teal-clinical shrink-0'></i>
                     <div class='min-w-0'>
-                        <p class='text-xs font-bold text-slate-200 truncate'>${escaparHtml(a.nome)}</p>
-                        <p class='text-[10px] text-slate-500'>${a.tamanhoKb} KB · ${escaparHtml(a.data)}${pet ? ' · ' + escaparHtml(pet.nome) : ''}${tutor ? ' · ' + escaparHtml(tutor.nome) : ''}</p>
+                        <p class='text-xs font-bold text-clinical-primary truncate'>${escaparHtml(a.nome)}</p>
+                        <p class='text-[11px] text-clinical-muted tabular-nums'>${a.tamanhoKb} KB · ${escaparHtml(a.data)}${pet ? ' · ' + escaparHtml(pet.nome) : ''}${tutor ? ' · ' + escaparHtml(tutor.nome) : ''}</p>
                     </div>
                 </div>
                 <div class='flex items-center gap-3 shrink-0'>
-                    <button onclick="abrirAnexo('${a.id}')" class='text-[11px] text-brand-blue font-bold hover:underline'>Abrir</button>
-                    ${temPermissao('clinica_excluir') ? `<button onclick="excluirAnexo('${a.id}')" class='text-[11px] text-rose-400 font-bold hover:underline'>Excluir</button>` : ''}
+                    <button onclick="abrirAnexo('${a.id}')" class='text-[11px] text-teal-clinical font-bold hover:underline'>Abrir</button>
+                    ${temPermissao('clinica_excluir') ? `<button onclick="excluirAnexo('${a.id}')" class='text-[11px] text-rose-600 font-bold hover:underline'>Excluir</button>` : ''}
                 </div>
             </div>
         `;
@@ -2172,10 +2201,7 @@ function imprimirDocumentoGenerico(id) {
     document.getElementById('doc-nome-tutor').innerText = tutor ? (tutor.nome + " (CPF " + tutor.cpf + ")") : 'N/A';
     document.getElementById('doc-data').innerText = doc.data;
     document.getElementById('doc-conteudo').innerText = doc.detalhe;
-    // Nome e registro do veterinário vêm dos perfis reais; a assinatura digital
-    // segue pendente de implementação e validação jurídica.
-    // Nome e CRMV andam juntos: admin/funcionário sem CRMV não assina documento
-    // clínico — nesse caso assina o veterinário de referência (regra pura testada).
+
     const vetRef = (administradores && administradores[0]) || { nome: '—', crm: '—' };
     const assinatura = RegrasTutor.assinaturaDocumento(currentUser, vetRef);
     const vetNome = assinatura.nome;
@@ -2195,8 +2221,8 @@ function imprimirDocumentoGenerico(id) {
 function switchRelatorioTab(tipo) {
     document.querySelectorAll('.relatorio-conteudo').forEach(el => el.classList.add('hidden'));
     document.querySelectorAll('.relatorio-tab-btn').forEach(btn => {
-        btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-700');
-        btn.classList.add('bg-slate-950', 'text-slate-400', 'border-slate-850');
+        btn.classList.remove('pill-filter-active', 'font-bold');
+        btn.classList.add('font-semibold');
     });
 
     const conteudo = document.getElementById('rel-conteudo-' + tipo);
@@ -2204,8 +2230,8 @@ function switchRelatorioTab(tipo) {
 
     const btn = document.getElementById('rel-tab-' + tipo);
     if (btn) {
-        btn.classList.add('bg-slate-800', 'text-white', 'border-slate-700');
-        btn.classList.remove('bg-slate-950', 'text-slate-400', 'border-slate-850');
+        btn.classList.add('pill-filter-active', 'font-bold');
+        btn.classList.remove('font-semibold');
     }
 
     if (tipo === 'servicos') renderizarRelatorioServicos();
@@ -2216,7 +2242,7 @@ function switchRelatorioTab(tipo) {
 }
 
 function formatarMoeda(valor) {
-    return "R$ " + valor.toFixed(2).replace('.', ',');
+    return "R$ " + Number(valor || 0).toFixed(2).replace('.', ',');
 }
 
 function atualizarKpisDashboard() {
@@ -2275,18 +2301,18 @@ function renderizarRelatorioServicos() {
         atendimentosTotalGeral += g.qtde;
 
         body.innerHTML += `
-            <tr class='hover:bg-slate-900/60 border-b border-slate-800/50'>
-                <td class='py-3.5 px-6 font-bold text-slate-200'>${escaparHtml(nome)}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${g.qtde}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${pctConfirmados}%</td>
-                <td class='py-3.5 px-6 font-bold text-brand-lime'>${formatarMoeda(g.receita)}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${formatarMoeda(ticketMedio)}</td>
+            <tr class='table-row-clinical'>
+                <td class='py-3.5 px-5 font-bold text-clinical-primary'>${escaparHtml(nome)}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${g.qtde}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${pctConfirmados}%</td>
+                <td class='py-3.5 px-5 font-bold text-teal-clinical tabular-nums'>${formatarMoeda(g.receita)}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${formatarMoeda(ticketMedio)}</td>
             </tr>
         `;
     });
 
     if (servicos.length === 0) {
-        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-slate-500 italic text-xs'>Nenhum agendamento registrado.</td></tr>`;
+        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-clinical-muted italic text-xs'>Nenhum agendamento registrado.</td></tr>`;
     }
 
     document.getElementById('rel-serv-distintos').innerText = servicos.length;
@@ -2325,18 +2351,18 @@ function renderizarRelatorioTutor() {
 
     linhas.forEach(l => {
         body.innerHTML += `
-            <tr class='hover:bg-slate-900/60 border-b border-slate-800/50'>
-                <td class='py-3.5 px-6 font-bold text-slate-200'>${escaparHtml(l.nome)}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${l.pets}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${l.qtde}</td>
-                <td class='py-3.5 px-6 font-bold text-brand-lime'>${formatarMoeda(l.valorTotal)}</td>
-                <td class='py-3.5 px-6 text-slate-300'>${escaparHtml(l.ultimaData || '—')}</td>
+            <tr class='table-row-clinical'>
+                <td class='py-3.5 px-5 font-bold text-clinical-primary'>${escaparHtml(l.nome)}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${l.pets}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${l.qtde}</td>
+                <td class='py-3.5 px-5 font-bold text-teal-clinical tabular-nums'>${formatarMoeda(l.valorTotal)}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${escaparHtml(l.ultimaData || '—')}</td>
             </tr>
         `;
     });
 
     if (linhas.length === 0) {
-        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-slate-500 italic text-xs'>Nenhum tutor cadastrado.</td></tr>`;
+        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-clinical-muted italic text-xs'>Nenhum tutor cadastrado.</td></tr>`;
     }
 
     document.getElementById('rel-tutor-ativos').innerText = tutoresAtivos;
@@ -2367,32 +2393,34 @@ function renderizarRelatorioPeriodo() {
 
         let badge = "";
         if (a.status === 'confirmado') {
-            badge = "<span class='bg-brand-lime/10 text-brand-lime border border-brand-lime/20 text-[10px] font-bold px-2 py-0.5 rounded-full'>Confirmado</span>";
+            badge = "<span class='badge-status-confirmado text-[10px] font-bold px-2.5 py-0.5 rounded-full'>Confirmado</span>";
+        } else if (a.status === 'concluido') {
+            badge = "<span class='badge-status-concluido text-[10px] font-bold px-2.5 py-0.5 rounded-full'>Concluído</span>";
         } else if (a.status === 'cancelado') {
-            badge = "<span class='bg-red-950/40 text-rose-400 border border-rose-800/40 text-[10px] font-bold px-2 py-0.5 rounded-full'>Cancelado</span>";
+            badge = "<span class='badge-status-cancelado text-[10px] font-bold px-2.5 py-0.5 rounded-full'>Cancelado</span>";
         } else {
-            badge = "<span class='bg-brand-yellow/10 text-brand-yellow border border-brand-yellow/20 text-[10px] font-bold px-2 py-0.5 rounded-full'>Pendente</span>";
+            badge = "<span class='badge-status-pendente text-[10px] font-bold px-2.5 py-0.5 rounded-full'>Pendente</span>";
         }
 
         body.innerHTML += `
-            <tr class='hover:bg-slate-900/60 border-b border-slate-800/50'>
-                <td class='py-3.5 px-6 text-slate-300'>
+            <tr class='table-row-clinical'>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>
                     <div>${escaparHtml(a.data)}</div>
-                    <div class='text-[10px] text-brand-pink font-bold'>${escaparHtml(a.hora)}</div>
+                    <div class='text-[11px] text-teal-clinical font-bold'>${escaparHtml(a.hora)}</div>
                 </td>
-                <td class='py-3.5 px-6'>
-                    <div class='font-bold text-slate-200'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
-                    <div class='text-[10px] text-slate-500'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
+                <td class='py-3.5 px-5'>
+                    <div class='font-bold text-clinical-primary'>${escaparHtml(pet ? pet.nome : 'N/A')}</div>
+                    <div class='text-[11px] text-clinical-muted'>${escaparHtml(tutor ? tutor.nome : 'N/A')}</div>
                 </td>
-                <td class='py-3.5 px-6 text-slate-300 font-semibold'>${escaparHtml(a.servico)}</td>
-                <td class='py-3.5 px-6'>${badge}</td>
-                <td class='py-3.5 px-6 font-bold text-slate-200'>${formatarMoeda(a.valor)}</td>
+                <td class='py-3.5 px-5 text-clinical-secondary font-semibold'>${escaparHtml(a.servico)}</td>
+                <td class='py-3.5 px-5'>${badge}</td>
+                <td class='py-3.5 px-5 font-bold text-clinical-primary tabular-nums'>${formatarMoeda(a.valor)}</td>
             </tr>
         `;
     });
 
     if (filtrados.length === 0) {
-        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-slate-500 italic text-xs'>Nenhum agendamento encontrado no período selecionado.</td></tr>`;
+        body.innerHTML = `<tr><td colspan='5' class='py-6 px-6 text-center text-clinical-muted italic text-xs'>Nenhum agendamento encontrado no período selecionado.</td></tr>`;
     }
 
     document.getElementById('rel-periodo-qtde').innerText = filtrados.length;
@@ -2429,16 +2457,18 @@ function renderizarUsuarios() {
 
     usuarios.forEach(u => {
         const status = u.deletedAt ? 'Acesso excluído' : (u.active ? 'Ativo' : 'Inativo');
+        const badgeStatus = u.deletedAt ? 'badge-status-cancelado' : (u.active ? 'badge-status-confirmado' : 'badge-status-pendente');
+        const badgeRole = u.role === 'admin' ? 'badge-consulta' : (u.role === 'veterinario' ? 'badge-vacina' : 'badge-banho');
         body.innerHTML += `
-            <tr class='hover:bg-slate-900/60 border-b border-slate-800/50'>
-                <td class='py-3.5 px-6 font-bold text-slate-200'>${escaparHtml(u.nome)}</td>
-                <td class='py-3.5 px-6 text-brand-lime font-bold uppercase text-[11px]'>${formatarCargo(u.role)}</td>
-                <td class='py-3.5 px-6 text-slate-400'>${escaparHtml(u.cpf)}</td>
-                <td class='py-3.5 px-6 text-slate-400'>${status}</td>
-                <td class='py-3.5 px-6 text-right space-x-2'>
-                    ${u.id !== currentUser?.id ? `<button onclick="abrirModalEditarPermissao('${u.id}', '${u.role}')" class='text-brand-blue font-bold hover:underline text-xs'>Editar Permissão</button>` : ''}
-                    ${u.id !== currentUser?.id ? `<button onclick="alternarAcessoUsuario('${u.id}')" class='text-amber-400 font-bold hover:underline text-xs'>${u.active ? 'Desativar' : 'Reativar'}</button>` : ''}
-                    ${u.id !== currentUser?.id ? `<button onclick="excluirUsuarioLogin('${u.id}')" class='text-rose-400 font-bold hover:underline text-xs'>Excluir Login</button>` : ''}
+            <tr class='table-row-clinical'>
+                <td class='py-3.5 px-5 font-bold text-clinical-primary'>${escaparHtml(u.nome)}</td>
+                <td class='py-3.5 px-5'><span class='${badgeRole} text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full'>${formatarCargo(u.role)}</span></td>
+                <td class='py-3.5 px-5 text-clinical-secondary tabular-nums'>${escaparHtml(u.cpf)}</td>
+                <td class='py-3.5 px-5'><span class='${badgeStatus} text-[10px] font-bold px-2.5 py-0.5 rounded-full'>${status}</span></td>
+                <td class='py-3.5 px-5 text-right space-x-3'>
+                    ${u.id !== currentUser?.id ? `<button onclick="abrirModalEditarPermissao('${u.id}', '${u.role}')" class='text-teal-clinical font-bold hover:underline text-xs'>Editar Permissão</button>` : ''}
+                    ${u.id !== currentUser?.id ? `<button onclick="alternarAcessoUsuario('${u.id}')" class='text-amber-600 font-bold hover:underline text-xs'>${u.active ? 'Desativar' : 'Reativar'}</button>` : ''}
+                    ${u.id !== currentUser?.id ? `<button onclick="excluirUsuarioLogin('${u.id}')" class='text-rose-600 font-bold hover:underline text-xs'>Excluir Login</button>` : ''}
                 </td>
             </tr>
         `;
@@ -2461,7 +2491,6 @@ function atualizarCamposCrmvUsuario() {
     document.getElementById('user-new-crm-validade').required = veterinario;
 }
 
-// Cria usuário no Auth e no perfil público por Edge Function administrativa.
 async function salvarNovoUsuario(e) {
     e.preventDefault();
     const nome = document.getElementById('user-new-nome').value.trim();
@@ -2471,31 +2500,26 @@ async function salvarNovoUsuario(e) {
     const crm = document.getElementById('user-new-crm').value.trim();
     const crmValidade = document.getElementById('user-new-crm-validade').value;
 
-    // Valida CPF: apenas digitos + dígito verificador
     if (!validarCPF(cpf)) {
         showToast("CPF inválido. Informe um CPF com dígitos verificadores válidos.", "error");
         return;
     }
 
-    // Valida formato de e-mail
     if (!validarEmail(email)) {
         showToast("E-mail inválido. Informe um endereço como exemplo@dominio.com.", "error");
         return;
     }
 
-    // Verifica unicidade de CPF (sem revelar qual campo duplicou)
     if (usuarios.some(u => u.cpf === cpf)) {
         showToast("Credenciais inválidas", "error");
         return;
     }
 
-    // Verifica unicidade de e-mail
     if (usuarios.some(u => u.email.toLowerCase() === email)) {
         showToast("Credenciais inválidas", "error");
         return;
     }
 
-    // A Edge Function gera senha temporária e mustChange=true; o administrador a entrega por canal seguro.
     if (role === 'veterinario' && (!crm || !crmValidade || crmValidade < hojeISO())) {
         showToast("Informe o CRMV e uma validade vigente para o veterinário.", "error");
         return;
@@ -2510,7 +2534,7 @@ async function salvarNovoUsuario(e) {
     usuarios.push(window.DayVetPersistencia.mapearUsuario(resultado.data.usuario));
     fecharModalUsuario();
     renderizarUsuarios();
-    confirmarEscrita("Novo usuário criado");
+    confirmarEscrita(MODO_DADOS === 'demo' ? "Novo usuário criado localmente (modo demo)" : "Novo usuário criado");
     document.getElementById('senha-temporaria-gerada').value = resultado.data.senha_temporaria;
     document.getElementById('modal-senha-temporaria').classList.remove('hidden');
 }
@@ -2599,11 +2623,9 @@ async function excluirUsuarioLogin(id) {
 }
 
 // ==========================================================
-// SEÇÃO 3b: RECUPERAÇÃO DE SENHA (Supabase Auth)
+// SEÇÃO 3b: RECUPERAÇÃO DE SENHA
 // ==========================================================
 
-// O QUE: Abre modal de recuperar senha na etapa 1 (informar CPF/email).
-// PORQUÊ: Permite ao usuario iniciar fluxo de reset quando esqueceu a senha.
 function abrirModalRecuperarSenha() {
     document.getElementById('modal-recuperar-senha').classList.remove('hidden');
     document.getElementById('recuperar-etapa-1').classList.remove('hidden');
@@ -2625,8 +2647,6 @@ function abrirEtapaRedefinirSenha() {
     atualizarIndicadoresRegraSenha('');
 }
 
-// O QUE: Fecha modal de recuperar senha e reseta campos.
-// PORQUÊ: Limpa estado do modal para proxima abertura.
 function fecharModalRecuperarSenha() {
     document.getElementById('modal-recuperar-senha').classList.add('hidden');
     document.getElementById('recuperar-etapa-1').classList.remove('hidden');
@@ -2638,7 +2658,6 @@ function fecharModalRecuperarSenha() {
     document.getElementById('recuperar-confirmar-senha').value = '';
 }
 
-// O QUE: Solicita por e-mail um link de redefinição sem revelar se a conta existe.
 async function recuperarSenhaProximo() {
     const identifier = document.getElementById('recuperar-cpf').value.trim();
 
@@ -2653,6 +2672,17 @@ async function recuperarSenhaProximo() {
             p_identificador: identifier
         });
         if (erroResolver) throw erroResolver;
+        if (MODO_DADOS === 'demo') {
+            if (typeof email === 'string' && email) {
+                await cliente.auth.signInWithPassword({ email, password: 'Veterin@ria' }).catch(() => {});
+                showToast("Modo demo: recuperação simulada localmente. Defina a nova senha.", "info");
+                abrirEtapaRedefinirSenha();
+                return;
+            }
+            showToast("Se a conta corresponder aos dados informados, enviaremos instruções.", "info");
+            fecharModalRecuperarSenha();
+            return;
+        }
         if (typeof email === 'string' && email) {
             const redirectTo = window.location.origin === 'null'
                 ? 'https://agendau-2.vercel.app/dayvet/'
@@ -2668,7 +2698,6 @@ async function recuperarSenhaProximo() {
     }
 }
 
-// O QUE: Valida a senha e conclui a redefinição na sessão autenticada pelo link.
 async function recuperarSenhaConfirmar() {
     const novaSenha = document.getElementById('recuperar-nova-senha').value;
     const confirmarSenha = document.getElementById('recuperar-confirmar-senha').value;
@@ -2720,10 +2749,6 @@ async function recuperarSenhaConfirmar() {
 // SEÇÃO 3c: TROCA FORÇADA DE SENHA (mustChange=true)
 // ==========================================================
 
-// O QUE: Abre modal de troca forçada quando mustChange=true no login.
-// PORQUÊ: Obriga usuario a definir senha forte antes de acessar o sistema.
-// Supabase Auth atualiza a senha; a RPC marca_senha_alterada baixa a flag
-// must_change sem permitir que o usuário altere outros dados do perfil.
 let _mustChangeUser = null;
 function abrirModalForcarTrocaSenha(user) {
     _mustChangeUser = user;
@@ -2741,7 +2766,7 @@ async function fecharModalForcarTrocaSenha(encerraSessao = true) {
     document.getElementById('forcar-senha-etapa').classList.add('hidden');
     document.getElementById('login-screen').classList.remove('hidden');
     _mustChangeUser = null;
-    if (encerraSessao && user && MODO_AUTENTICACAO === 'supabase') {
+    if (encerraSessao && user && (MODO_AUTENTICACAO === 'supabase' || MODO_DADOS === 'demo')) {
         try {
             const { error } = await obterClienteSupabaseAuth().auth.signOut();
             if (error) {
@@ -2805,14 +2830,12 @@ async function confirmarForcarTrocaSenha() {
     }
 }
 
-// O QUE: Atualiza indicadores visuais das regras de senha no modal de recuperação.
-// PORQUÊ: Feedback em tempo real das regras de validação para o usuário.
 function atualizarIndicadoresRegraSenha(senha) {
     const mapa = {
         'regra-tamanho': senha.length >= 8,
         'regra-simbolo': /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(senha),
-        'regra-letras': (senha.match(/[a-zA-Z]/g) || []).length >= 3,
-        'regra-numeros': (senha.match(/[0-9]/g) || []).length >= 3
+        'regra-letras': /[A-Z]/.test(senha),
+        'regra-numeros': /[0-9]/.test(senha)
     };
     Object.entries(mapa).forEach(([id, ok]) => {
         const el = document.getElementById(id);
@@ -2820,14 +2843,12 @@ function atualizarIndicadoresRegraSenha(senha) {
     });
 }
 
-// O QUE: Atualiza indicadores visuais das regras no modal de troca forçada.
-// PORQUÊ: Feedback em tempo real durante primeiro login (mustChange).
 function atualizarIndicadoresForcarSenha(senha) {
     const mapa = {
         'forcar-regra-tamanho': senha.length >= 8,
         'forcar-regra-simbolo': /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(senha),
-        'forcar-regra-letras': (senha.match(/[a-zA-Z]/g) || []).length >= 3,
-        'forcar-regra-numeros': (senha.match(/[0-9]/g) || []).length >= 3
+        'forcar-regra-letras': /[A-Z]/.test(senha),
+        'forcar-regra-numeros': /[0-9]/.test(senha)
     };
     Object.entries(mapa).forEach(([id, ok]) => {
         const el = document.getElementById(id);
@@ -2883,7 +2904,7 @@ async function atualizarConfiguracaoClinica(campos, acao) {
         return false;
     }
     if (!resultado.data) {
-        console.error("O Supabase não retornou a configuração atualizada da clínica.");
+        console.error("Não retornou a configuração atualizada da clínica.");
         showToast("Não foi possível confirmar a configuração atualizada.", "error");
         aplicarConfiguracaoHoraria();
         return false;
@@ -2919,7 +2940,6 @@ async function salvarHorarioFuncionamento(e) {
     confirmarEscrita("Horário de funcionamento atualizado");
 }
 
-// Popular dropdowns de tutores (por CPF) e pets filtrados para a aba clínica
 function popularTutoresClinicos() {
     const selectT = document.getElementById('clinica-tutor-select');
     if (!selectT) return;
@@ -2929,8 +2949,6 @@ function popularTutoresClinicos() {
     filtrarPetsClinicaPorTutor();
 }
 
-// O QUE: Filtra os pets do tutor selecionado (por CPF) no form clínico.
-// PORQUÊ: O atendimento parte do tutor registrado (chave primária CPF).
 function filtrarPetsClinicaPorTutor() {
     const selectT = document.getElementById('clinica-tutor-select');
     const selectP = document.getElementById('clinica-pet-select');
@@ -2944,49 +2962,102 @@ function filtrarPetsClinicaPorTutor() {
     });
 }
 
-// Popular dropdowns de pets para a aba clínica
 function popularPetsDropdowns() {
     popularTutoresClinicos();
 }
 
 // ==========================================================
-// SEÇÃO 11: GRÁFICOS (Chart.js)
+// SEÇÃO 11: GRÁFICOS (Chart.js — Design System Clínico)
 // ==========================================================
+
+function obterPaletaGraficos() {
+    const escuro = document.documentElement.getAttribute('data-theme') === 'dark';
+    return escuro
+        ? {
+            primaria: '#14B8A6',
+            primariaFill: 'rgba(20, 184, 166, 0.16)',
+            secundaria: '#38BDF8',
+            grid: 'rgba(148, 163, 184, 0.14)',
+            ticks: '#94A3B8',
+            tooltipBg: '#1E293B',
+            tooltipBorder: '#334155',
+            tooltipText: '#F8FAFC'
+        }
+        : {
+            primaria: '#0F766E',
+            primariaFill: 'rgba(15, 118, 110, 0.12)',
+            secundaria: '#0284C7',
+            grid: '#E2E8F0',
+            ticks: '#64748B',
+            tooltipBg: '#FFFFFF',
+            tooltipBorder: '#E2E8F0',
+            tooltipText: '#0F172A'
+        };
+}
 
 function inicializarGraficos() {
     const ctx1 = document.getElementById('financeChart')?.getContext('2d');
+    if (!ctx1) return;
 
-    if (ctx1) {
-        if (financeChartRef) financeChartRef.destroy();
-        const periodo = document.getElementById('periodo-faturamento')?.value || 'mensal';
-        const campoMes = document.getElementById('mes-faturamento');
-        if (campoMes) campoMes.classList.toggle('hidden', periodo !== 'mensal');
-        const dados = obterDadosFaturamento(periodo);
-        financeChartRef = new Chart(ctx1, {
-            type: 'line',
-            data: {
-                labels: dados.labels,
-                datasets: [{
-                    label: 'Valor dos atendimentos (R$)',
-                    data: dados.valores,
-                    borderColor: '#0066ff',
-                    backgroundColor: 'rgba(0, 102, 255, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }]
+    if (financeChartRef) financeChartRef.destroy();
+    const periodo = document.getElementById('periodo-faturamento')?.value || 'mensal';
+    const campoMes = document.getElementById('mes-faturamento');
+    if (campoMes) campoMes.classList.toggle('hidden', periodo !== 'mensal');
+    const dados = obterDadosFaturamento(periodo);
+    const paleta = obterPaletaGraficos();
+
+    financeChartRef = new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: dados.labels,
+            datasets: [{
+                label: 'Valor dos atendimentos (R$)',
+                data: dados.valores,
+                borderColor: paleta.primaria,
+                backgroundColor: paleta.primariaFill,
+                pointBackgroundColor: paleta.primaria,
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 1.5,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: paleta.tooltipBg,
+                    titleColor: paleta.tooltipText,
+                    bodyColor: paleta.tooltipText,
+                    borderColor: paleta.tooltipBorder,
+                    borderWidth: 1,
+                    padding: 10,
+                    displayColors: false,
+                    callbacks: {
+                        label: (ctx) => formatarMoeda(ctx.parsed.y)
+                    }
+                }
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
-                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }
+            scales: {
+                x: { grid: { color: paleta.grid, drawBorder: false }, ticks: { color: paleta.ticks, font: { size: 11 } } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: paleta.grid, drawBorder: false },
+                    ticks: {
+                        color: paleta.ticks,
+                        font: { size: 11 },
+                        callback: (val) => 'R$ ' + Number(val).toLocaleString('pt-BR')
+                    }
                 }
             }
-        });
-        atualizarKpiFaturamento(periodo);
-    }
+        }
+    });
+    atualizarKpiFaturamento(periodo);
 }
 
 function somarAtendimentosNoPeriodo(inicio, fim) {
@@ -3075,7 +3146,6 @@ function atualizarKpiFaturamento(periodo) {
     if (nota) nota.textContent = dados.nota;
 }
 
-// O QUE: Troca o período do gráfico + KPI de faturamento do dashboard.
 function atualizarPeriodoFaturamento() {
     const periodo = document.getElementById('periodo-faturamento')?.value || 'mensal';
     const campoMes = document.getElementById('mes-faturamento');
@@ -3096,14 +3166,11 @@ function atualizarPeriodoFaturamento() {
 }
 
 // ==========================================================
-// DASHBOARD POR PERFIL (ROADMAP item 16)
+// DASHBOARD POR PERFIL
 // ==========================================================
-// O QUE: Vet não vê receita/faturamento — vê Próxima Consulta + consultas/vacinas do dia.
-// PORQUÊ: Dashboard operacional p/ veterinário; financeiro segue só do admin.
-// TODO [INTEGRAÇÃO SUPABASE]: filtrar por `vetId` + `data` no backend.
 function atualizarDashboardPorPerfil() {
     const ehVet = currentRole === 'veterinario';
-    document.getElementById('dash-titulo').innerText = ehVet ? 'Minha Agenda do Dia' : 'Resumo de Atendimentos';
+    document.getElementById('dash-titulo').innerText = ehVet ? 'Minha Agenda do Dia' : 'Resumo Financeiro e Operacional';
     document.getElementById('dash-subtitulo').innerText = ehVet
         ? 'Próxima consulta e movimento de hoje.'
         : 'Atendimentos e valores usam o período selecionado. Valores são agrupados pela data agendada, não pela data de conclusão nem por pagamentos. Pets e tutores: totais gerais (tutores ativos).';
@@ -3122,7 +3189,6 @@ function atualizarDashboardPorPerfil() {
     lucide.createIcons();
 }
 
-// O QUE: Card da próxima consulta do veterinário logado (data/hora futura, pendente/confirmado).
 function renderizarProximaConsulta() {
     const box = document.getElementById('prox-consulta-conteudo');
     if (!box) return;
@@ -3131,24 +3197,23 @@ function renderizarProximaConsulta() {
         .filter(a => (a.vetId || '') === (currentUser && currentUser.id) && (a.status === 'pendente' || a.status === 'confirmado') && String(a.data + 'T' + a.hora) >= agora)
         .sort((x, y) => String(x.data + x.hora).localeCompare(String(y.data + y.hora)));
     if (!proximos.length) {
-        box.innerHTML = `<p class='text-xs text-slate-500 italic'>Nenhuma consulta agendada.</p>`;
+        box.innerHTML = `<p class='text-xs text-clinical-muted italic'>Nenhuma consulta agendada.</p>`;
         return;
     }
     const a = proximos[0];
     const pet = pets.find(p => p.id === a.petId);
     const tutor = tutores.find(t => t.cpf === a.tutorCpf);
     box.innerHTML = `
-        <div class='flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800'>
+        <div class='surface-muted flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl'>
             <div class='space-y-1'>
-                <p class='font-bold text-slate-100 text-sm'>${escaparHtml(pet ? pet.nome : 'N/A')} <span class='text-xs text-slate-400 font-semibold'>· ${escaparHtml(a.servico)}${a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</span></p>
-                <p class='text-xs text-slate-400'>${escaparHtml(tutor ? tutor.nome : 'N/A')} · ${escaparHtml(a.data)} às ${escaparHtml(a.hora)}</p>
+                <p class='font-bold text-clinical-primary text-sm'>${escaparHtml(pet ? pet.nome : 'N/A')} <span class='text-xs text-teal-clinical font-semibold'>· ${escaparHtml(a.servico)}${a.vacinaTipo ? ' — ' + escaparHtml(a.vacinaTipo) : ''}</span></p>
+                <p class='text-xs text-clinical-muted tabular-nums'>${escaparHtml(tutor ? tutor.nome : 'N/A')} · ${escaparHtml(a.data)} às ${escaparHtml(a.hora)}</p>
             </div>
-            <button onclick="switchTab('agendamentos')" class='px-4 py-2 bg-brand-blue text-xs font-bold text-white rounded-xl shrink-0'>Ver agenda</button>
+            <button onclick="switchTab('agendamentos')" class='btn-primary px-4 py-2 text-xs font-bold rounded-xl shrink-0'>Ver agenda</button>
         </div>
     `;
 }
 
-// O QUE: Barras por hora (07–19h) — consultas × vacinações de hoje do veterinário logado.
 function inicializarConsultasChart() {
     const ctx = document.getElementById('consultasChart')?.getContext('2d');
     if (!ctx) return;
@@ -3167,29 +3232,40 @@ function inicializarConsultasChart() {
             }
         });
     if (consultasChartRef) consultasChartRef.destroy();
+    const paleta = obterPaletaGraficos();
     consultasChartRef = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: horas,
             datasets: [
-                { label: 'Consultas', data: consultas, backgroundColor: '#0066ff' },
-                { label: 'Vacinações', data: vacinas, backgroundColor: '#ccff00' }
+                { label: 'Consultas e outros', data: consultas, backgroundColor: paleta.primaria, borderRadius: 6 },
+                { label: 'Vacinações', data: vacinas, backgroundColor: paleta.secundaria, borderRadius: 6 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 12 } } },
+            plugins: {
+                legend: { labels: { color: paleta.ticks, boxWidth: 12, font: { size: 11 } } },
+                tooltip: {
+                    backgroundColor: paleta.tooltipBg,
+                    titleColor: paleta.tooltipText,
+                    bodyColor: paleta.tooltipText,
+                    borderColor: paleta.tooltipBorder,
+                    borderWidth: 1,
+                    padding: 10
+                }
+            },
             scales: {
-                x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
-                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                x: { grid: { color: paleta.grid, drawBorder: false }, ticks: { color: paleta.ticks, font: { size: 11 } } },
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: paleta.ticks, font: { size: 11 } }, grid: { color: paleta.grid, drawBorder: false } }
             }
         }
     });
 }
 
 // ==========================================================
-// SEÇÃO 12: TEMA CLARO/ESCURO
+// SEÇÃO 12: TEMA CLARO (PADRÃO) / ESCURO (SLATE SÓBRIO)
 // ==========================================================
 
 function aplicarTema(theme) {
@@ -3197,22 +3273,12 @@ function aplicarTema(theme) {
 }
 
 function temaSistema() {
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'light';
 }
 
 function inicializarTema() {
     const salvo = localStorage.getItem('dayvet-tema');
-    if (salvo) {
-        aplicarTema(salvo);
-    } else {
-        aplicarTema(temaSistema());
-        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function(e) {
-            if (!localStorage.getItem('dayvet-tema')) {
-                aplicarTema(e.matches ? 'light' : 'dark');
-                atualizarIconeTema();
-            }
-        });
-    }
+    aplicarTema(salvo || temaSistema());
     atualizarIconeTema();
 }
 
@@ -3222,24 +3288,21 @@ function alternarTema() {
     localStorage.setItem('dayvet-tema', novo);
     aplicarTema(novo);
     atualizarIconeTema();
+    if (financeChartRef) inicializarGraficos();
+    if (consultasChartRef && currentRole === 'veterinario') inicializarConsultasChart();
     lucide.createIcons();
 }
 
-// O QUE: Atualiza ícone sol/lua nos botões de tema (header principal e login).
-// PORQUÊ: Dois botões exibem o tema atual — header (pós-login) e login screen.
-//   No modo escuro mostra sol (clicar vai para claro); no claro mostra lua (clicar vai para escuro).
 function atualizarIconeTema() {
     const tema = document.documentElement.getAttribute('data-theme');
     const novoIcone = tema === 'dark' ? 'sun' : 'moon';
 
-    // Botão do header principal (visível pós-login)
     const btn = document.getElementById('btn-tema');
     if (btn) {
         const icone = btn.querySelector('i');
         if (icone) icone.setAttribute('data-lucide', novoIcone);
     }
 
-    // Botão do login screen (visível antes do login)
     const btnLogin = document.getElementById('btn-tema-login');
     if (btnLogin) {
         const iconeLogin = btnLogin.querySelector('i');
@@ -3247,10 +3310,6 @@ function atualizarIconeTema() {
     }
 }
 
-// O QUE: Tooltip instantâneo do botão info do login (ROADMAP §1 item 6).
-// PORQUÊ: Substitui o title= nativo (delay 1–2s) por exibição imediata via
-//   CSS (hover/foco) + toque no mobile e teclado (Enter/Espaço alterna, Esc fecha).
-// DEMO (mock): Sem backend; apenas alterna visibilidade do #tooltip-info-login.
 function inicializarTooltipInfoLogin() {
     const btn = document.getElementById('btn-info-login');
     const dica = document.getElementById('tooltip-info-login');
@@ -3281,6 +3340,15 @@ window.onload = async function() {
     inicializarTema();
     aplicarAvisoModoDados();
     inicializarTooltipInfoLogin();
+    const clinicaData = document.getElementById('clinica-data');
+    if (clinicaData) clinicaData.value = hojeISO();
+    const relInicio = document.getElementById('relatorio-inicio');
+    const relFim = document.getElementById('relatorio-fim');
+    if (relInicio && relFim) {
+        const hoje = new Date();
+        relInicio.value = dataLocalISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+        relFim.value = dataLocalISO(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0));
+    }
     lucide.createIcons();
     atualizarPermissoesNavegacao();
     inicializarPesquisaMes();

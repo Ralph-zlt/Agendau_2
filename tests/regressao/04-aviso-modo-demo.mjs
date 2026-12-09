@@ -26,10 +26,11 @@ check("faixa diz que nada é salvo", /nada é salvo/i.test(html));
 check("CSS do aviso existe nos 2 temas",
     css.includes(".aviso-demo") && css.includes("[data-theme='light'] .aviso-demo"));
 
-// (b) o modo real oculta os avisos durante a inicialização
-check("MODO_DADOS está em modo real", /const MODO_DADOS\s*=\s*'real'/.test(js));
-check("aplicarAvisoModoDados() é chamada no onload", /window\.onload[\s\S]{0,400}aplicarAvisoModoDados\(\)/.test(js));
-check("avisos só aparecem no modo mock", /const emMock = MODO_DADOS !== 'real'/.test(js));
+// (b) o modo real oculta os avisos durante a inicialização e o modo demo exibe
+check("MODO_DADOS suporta modo demo e modo real via resolverModoDados()",
+    /function resolverModoDados\(\)/.test(js) && /const MODO_DADOS\s*=\s*resolverModoDados\(\)/.test(js));
+check("aplicarAvisoModoDados() é chamada no onload", /window\.onload[\s\S]{0,600}aplicarAvisoModoDados\(\)/.test(js));
+check("avisos só aparecem fora do modo real", /const emDemo = MODO_DADOS !== 'real'/.test(js));
 
 // (c) nenhuma escrita anuncia sucesso por showToast direto
 const mensagensDeEscrita = [
