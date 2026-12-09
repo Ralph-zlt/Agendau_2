@@ -9,6 +9,11 @@ A cada commit, adicione no topo: **data · hash · resumo (o que / por quê / on
 
 ---
 
+## 2026-12-09 · (main) — Logo oficial Agro 3D + paleta verde escuro e tons terrosos
+**O que:** extraído e integrado o emblema circular transparente oficial da Agro 3D (`dayvet/assets/logo-agro3d.png`, `256x256`) como favicon e na tela de login, sidebar, card de impressão (`#doc-print-card`) e redirecionamento raiz. Substituída a paleta verde-menta por verde floresta escuro (`#12402A` / `#0D301F` no light; `#1D5A3C` / `#0A1811` no dark) combinado com superfícies pedra/pergaminho terrosas (`#E8E2D7` / `#F5F1E8`) e acentos em marrom terroso (`#704830` / `#B88B6C`) e ocre/âmbar (`#9E6E24` / `#C69648`), atualizando também gráficos Chart.js, preview local e scripts de deploy (`deploy-pages.yml` e `deploy-vercel.sh`).
+**Por quê:** eliminar o aspecto genérico/menta, incorporar o branding oficial da Agropecuária 3D e garantir que os assets sejam publicados no GitHub Pages.
+**Onde:** `dayvet/assets/logo-agro3d.png`, `dayvet/styles.css`, `dayvet/index.html`, `dayvet/script.js`, `dayvet/persistencia.js`, `site/index.html`, `index.html`, `.github/workflows/deploy-pages.yml`, `scripts/deploy-vercel.sh`.
+
 ## 2026-12-09 · (main) — Correção de layout/estado no login e identidade orgânica Agropecuária 3D
 **O que:** corrigidos três bugs visuais/estado: (1) `#app-container` nasce oculto e é alternado via `definirVisibilidadeApp()` para impedir vazamento da sidebar sobre `#login-screen` após logout; (2) `#toast-container` reposicionado para `bottom-4 right-4` para nunca cobrir o botão de tema; (3) cards RBAC convertidos em 3 linhas horizontais empilhadas com badges `whitespace-nowrap`. Removido painel lateral do login (cartão único centralizado `max-w-[440px]`), aplicada paleta orgânica inspirada na Agropecuária 3D (light `#F7F5F0` / `#1B5E42` / `#7C5233` / `#D49B2A`, dark `#121714` / `#2D7A56` / `#A6744F`), ícones minimalistas por espécie sem fotos de animais, data no topo do header e redirecionamento direto em `site/index.html` e `index.html`.
 **Por quê:** eliminar sobreposições de UI e substituir o visual genérico por identidade própria alinhada à Agropecuária 3D, mantendo o acesso direto no GitHub Pages.

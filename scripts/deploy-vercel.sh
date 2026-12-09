@@ -52,10 +52,11 @@ echo "→ publicando a main ($(git -C "$RAIZ" rev-parse --short HEAD))"
 
 echo "→ montando artefato em $SAIDA"
 rm -rf "$SAIDA"
-mkdir -p "$SAIDA/dayvet"
+mkdir -p "$SAIDA/dayvet/assets"
 cp "$RAIZ/site/index.html" "$SAIDA/index.html"
 cp "$RAIZ/dayvet/index.html" "$RAIZ/dayvet/styles.css" "$RAIZ/dayvet/regras.js" \
    "$RAIZ/dayvet/persistencia.js" "$RAIZ/dayvet/script.js" "$RAIZ/dayvet/config.js" "$SAIDA/dayvet/"
+cp -r "$RAIZ/dayvet/assets/." "$SAIDA/dayvet/assets/"
 
 cat > "$SAIDA/vercel.json" <<'JSON'
 {
@@ -77,7 +78,7 @@ vercel deploy --prod --yes
 echo
 echo "→ conferindo https://agendau-2.vercel.app"
 falhou=0
-for caminho in / /dayvet/ /dayvet/config.js /dayvet/script.js /dayvet/regras.js /dayvet/persistencia.js /dayvet/styles.css; do
+for caminho in / /dayvet/ /dayvet/assets/logo-agro3d.png /dayvet/config.js /dayvet/script.js /dayvet/regras.js /dayvet/persistencia.js /dayvet/styles.css; do
     codigo="$(curl -s -o /dev/null -w '%{http_code}' "https://agendau-2.vercel.app$caminho")"
     printf '  %-22s %s\n' "$caminho" "$codigo"
     [ "$codigo" = "200" ] || falhou=1

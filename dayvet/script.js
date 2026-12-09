@@ -582,10 +582,10 @@ function showToast(mensagem, tipo) {
     let icon = "<i data-lucide='check-circle-2' class='w-4 h-4 text-brand-primary shrink-0'></i>";
     let borderExtra = "border-clinical";
     if (tipo === 'error') {
-        borderExtra = "border-[#E5B8B8]";
+        borderExtra = "border-[#DFB6B2]";
         icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-brand-danger shrink-0'></i>";
     } else if (tipo === 'aviso') {
-        borderExtra = "border-[#ECD6A2]";
+        borderExtra = "border-[#DBC398]";
         icon = "<i data-lucide='alert-triangle' class='w-4 h-4 text-brand-amber shrink-0'></i>";
     }
 
@@ -1360,7 +1360,7 @@ function renderizarTutores() {
         });
 
         grid.innerHTML += `
-            <div class='surface-card rounded-2xl ${arquivado ? 'border-[#D49B2A] opacity-85' : ''} p-5 flex flex-col md:flex-row gap-5'>
+            <div class='surface-card rounded-2xl ${arquivado ? 'border-[#9E6E24] opacity-85' : ''} p-5 flex flex-col md:flex-row gap-5'>
                 <div class='md:w-1/3 space-y-2 border-b md:border-b-0 md:border-r border-clinical pb-4 md:pb-0 md:pr-5'>
                     <div class='flex items-center justify-between gap-2'>
                         <h4 class='font-extrabold text-clinical-primary text-base flex items-center gap-2 flex-wrap'>${escaparHtml(t.nome)} ${seloArquivado}</h4>
@@ -3016,24 +3016,24 @@ function obterPaletaGraficos() {
     const escuro = document.documentElement.getAttribute('data-theme') === 'dark';
     return escuro
         ? {
-            primaria: '#2D7A56',
-            primariaFill: 'rgba(45, 122, 86, 0.18)',
-            secundaria: '#A6744F',
-            grid: '#2A352E',
-            ticks: '#9CA8A0',
-            tooltipBg: '#1A211D',
-            tooltipBorder: '#2A352E',
-            tooltipText: '#F3F1EC'
+            primaria: '#2A724E',
+            primariaFill: 'rgba(42, 114, 78, 0.20)',
+            secundaria: '#B88B6C',
+            grid: '#28332B',
+            ticks: '#A6A095',
+            tooltipBg: '#161E19',
+            tooltipBorder: '#28332B',
+            tooltipText: '#EFECE3'
         }
         : {
-            primaria: '#1B5E42',
-            primariaFill: 'rgba(27, 94, 66, 0.12)',
-            secundaria: '#7C5233',
-            grid: '#CFE0D6',
-            ticks: '#4D5E55',
-            tooltipBg: '#F5FAF7',
-            tooltipBorder: '#CFE0D6',
-            tooltipText: '#18221D'
+            primaria: '#12402A',
+            primariaFill: 'rgba(18, 64, 42, 0.13)',
+            secundaria: '#704830',
+            grid: '#CCC3B2',
+            ticks: '#544E44',
+            tooltipBg: '#F5F1E8',
+            tooltipBorder: '#CCC3B2',
+            tooltipText: '#1F1D19'
         };
 }
 
@@ -3058,7 +3058,7 @@ function inicializarGraficos() {
                 borderColor: paleta.primaria,
                 backgroundColor: paleta.primariaFill,
                 pointBackgroundColor: paleta.primaria,
-                pointBorderColor: '#F5FAF7',
+                pointBorderColor: document.documentElement.getAttribute('data-theme') === 'dark' ? '#161E19' : '#F5F1E8',
                 pointBorderWidth: 1.5,
                 pointRadius: 3,
                 pointHoverRadius: 5,

@@ -24,9 +24,10 @@ jobs:
       - name: Preparar artefato estático
         run: |
           rm -rf dist
-          mkdir -p dist/dayvet
+          mkdir -p dist/dayvet/assets
           cp site/index.html dist/index.html
           cp dayvet/index.html dayvet/styles.css dayvet/regras.js dayvet/persistencia.js dayvet/script.js dayvet/config.js dist/dayvet/
+          cp -r dayvet/assets/. dist/dayvet/assets/
           sed -i 's/modoDados:[[:space:]]*"[^"]*"/modoDados: "demo"/' dist/dayvet/config.js
           touch dist/.nojekyll
           grep -q 'modoDados: "demo"' dist/dayvet/config.js
